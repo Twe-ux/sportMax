@@ -1,0 +1,24 @@
+import "server-only"
+import { cache } from "react"
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
+
+/**
+ * Client Supabase et identifiant de l'utilisateur pour la requête en cours.
+ * Le jeton est vérifié (getClaims), jamais lu tel quel depuis le cookie.
+ * Renvoie `null` sans session valide.
+ */
+export const lireSession = cache(async () => {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  const userId = data?.claims?.sub
+  if (!userId) return null
+  return { supabase, userId }
+})
+
+/** Pour les pages : redirige vers /connexion sans session. */
+export async function exigerSession() {
+  const session = await lireSession()
+  if (!session) redirect("/connexion")
+  return session
+}
