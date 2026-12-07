@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { CarteNutrition } from "@/components/accueil/carte-nutrition"
 import { CartePoids, TuilesMesures } from "@/components/accueil/cartes-mesures"
+import { Deconnexion } from "@/components/accueil/deconnexion"
 import { SemaineSeances } from "@/components/accueil/semaine-seances"
 import { EnTete } from "@/components/en-tete"
 import { SquelettePage } from "@/components/squelette"
@@ -73,6 +74,7 @@ async function Contenu() {
           Démarrer la séance {prochaine}
         </Link>
       )}
+      <Deconnexion />
     </>
   )
 }

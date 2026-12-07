@@ -1,36 +1,158 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Suivi forme
 
-## Getting Started
+Application web personnelle, installable sur iPhone (PWA), pour suivre une remise en forme :
+mesures corporelles, séances de musculation, calories et protéines. Claude estime un repas décrit
+en une phrase, propose des idées de repas à partir des placards et prépare un plan de repas avec
+sa liste de courses.
 
-First, run the development server:
+Mono-utilisateur, en français, pensée pour un écran de 390 px.
+
+## Pile technique
+
+- Next.js 16 (App Router, Cache Components), React 19, TypeScript strict
+- Tailwind CSS 4, composants shadcn/ui adaptés à la maquette, Recharts pour la courbe
+- Supabase : Postgres, Auth par lien email, RLS sur toutes les tables
+- API Claude (`@anthropic-ai/sdk`), appelée uniquement côté serveur
+- pnpm, Node 22, Vitest
+
+## Démarrer en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+cp .env.example .env.local
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Renseigner `.env.local` (jamais commité), puis :
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm dev
+```
 
-## Learn More
+| Variable | Rôle | Exposée au navigateur |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase | oui |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publique Supabase (`sb_publishable_…`) | oui |
+| `NEXT_PUBLIC_SITE_URL` | URL du site, pour le lien de connexion | oui |
+| `ALLOWED_EMAIL` | Seule adresse autorisée à se connecter | non |
+| `ANTHROPIC_API_KEY` | Clé API Claude, dédiée à cette app | non, jamais |
+| `ANTHROPIC_MODEL` | Modèle Claude (défaut : `claude-haiku-5-5`) | non |
 
-To learn more about Next.js, take a look at the following resources:
+## Mettre en place Supabase
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Créer un projet Supabase **dédié** à cette app.
+2. Appliquer le schéma : `supabase/migrations/20261207120000_schema_initial.sql`, soit avec la CLI
+   (`supabase link` puis `supabase db push`), soit en collant le fichier dans l'éditeur SQL.
+3. Authentication > Sign In / Providers : garder Email activé et **désactiver les inscriptions**
+   (« Allow new users to sign up »).
+4. Authentication > Users : créer à la main l'utilisateur dont l'adresse est `ALLOWED_EMAIL`
+   (l'app n'en crée jamais : `shouldCreateUser: false`).
+5. Authentication > URL Configuration : « Site URL » = l'URL de production ; ajouter
+   `https://<domaine>/auth/confirm` et `http://localhost:3000/auth/confirm` aux « Redirect URLs ».
+6. Authentication > Emails > modèle « Magic Link » : le lien doit passer par la route de l'app, et
+   l'email doit aussi afficher le code à usage unique :
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```html
+   <h2>Connexion à Suivi forme</h2>
+   <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Ouvrir Suivi forme</a></p>
+   <p>Ou saisis ce code dans l'app : <strong>{{ .Token }}</strong></p>
+   ```
 
-## Deploy on Vercel
+7. Session longue durée : ne pas activer « Time-box user sessions » ni « Inactivity timeout »
+   (Authentication > Sessions). La session se renouvelle alors toute seule.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+À la première connexion, l'app crée la ligne `reglages` (cibles et objectifs par défaut) et la
+mesure initiale du 7 décembre 2026 (73,4 kg). Les cibles se modifient dans la table `reglages`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Pourquoi un code en plus du lien
+
+Sur iPhone, un lien reçu par email s'ouvre dans Safari, qui ne partage pas ses cookies avec l'app
+installée sur l'écran d'accueil. Le lien connecte donc Safari, pas l'app. Dans l'app installée,
+demander le lien puis saisir le code reçu dans le champ prévu : la session s'ouvre dans l'app.
+En local, `{{ .SiteURL }}` pointe vers la production : utiliser aussi le code.
+
+### Types et tests de la base
+
+```bash
+pnpm db:types
+```
+
+régénère `lib/database.types.ts` depuis le projet lié (CLI Supabase).
+
+```bash
+pnpm db:test
+```
+
+lance les tests pgTAP de `supabase/tests/rls.test.sql` (base locale de la CLI, Docker requis) :
+contraintes, valeurs par défaut, et surtout la RLS, vérifiée par des requêtes faites avec un
+autre utilisateur et sans session.
+
+## Claude
+
+Créer une clé API **dédiée** dans la Console Claude et la mettre dans `ANTHROPIC_API_KEY`.
+La clé n'est lue que dans `lib/claude.ts` (module `server-only`).
+
+| Route | Rôle |
+|---|---|
+| `POST /api/repas/estimer` | Estime calories et macros d'un repas décrit en une phrase |
+| `POST /api/repas/idee` | Trois idées de repas selon le reste du jour et l'inventaire |
+| `POST /api/inventaire/analyser` | Découpe une phrase en produits, avec emplacement proposé |
+| `POST /api/repas/plan` | Plan de repas sur 3, 5 ou 7 jours et liste de courses (60 s max) |
+| `POST /api/repas/plan/remplacer` | Remplace un repas du plan (« Proposer autre chose ») |
+
+Règles communes (`lib/route-claude.ts`) : session vérifiée (401), entrée validée avec zod (400),
+60 appels par jour au plus, comptés dans `appels_claude` (429), sortie structurée revalidée,
+délai de 20 s (504), réponses jamais mises en cache. En cas d'échec, l'écran propose la saisie
+à la main. La liste de courses est recalculée par le serveur (`lib/courses.ts`) : le modèle ne
+fournit que le rayon et la quantité proposés.
+
+## Scripts
+
+| Commande | Effet |
+|---|---|
+| `pnpm dev` | Serveur de développement |
+| `pnpm build` / `pnpm start` | Build de production et démarrage |
+| `pnpm lint` | ESLint, zéro avertissement toléré |
+| `pnpm typecheck` | TypeScript |
+| `pnpm test` | Tests unitaires (calculs, dates, formats, liste de courses) |
+| `pnpm db:types` | Types de la base générés depuis Supabase |
+| `pnpm db:test` | Tests pgTAP (schéma et RLS) |
+
+## Mise en ligne (Vercel)
+
+1. Pousser le dépôt sur GitHub, sous le compte Twe-ux. Les commits doivent porter l'adresse du
+   compte Twe-ux, sinon Vercel bloque le déploiement.
+2. Importer le projet dans Vercel (Node 22, pnpm détecté automatiquement).
+3. Renseigner les six variables d'environnement ; `NEXT_PUBLIC_SITE_URL` = l'URL de production.
+4. Dans Supabase, mettre la même URL en « Site URL » et ajouter `…/auth/confirm` aux
+   « Redirect URLs ».
+5. Sur l'iPhone : ouvrir le site dans Safari, Partager, « Sur l'écran d'accueil », puis se
+   connecter dans l'app installée avec le code reçu par email.
+
+## Organisation du code
+
+```
+app/(app)/            écrans avec barre d'onglets : accueil, mesures, séances, repas
+app/connexion/        écran de connexion (lien email ou code)
+app/auth/confirm/     arrivée du lien email
+app/hors-ligne/       page affichée sans réseau
+app/actions/          Server Actions (écritures, avec revalidation)
+app/api/              routes Claude
+components/           composants par écran, components/ui = shadcn/ui adaptés
+lib/                  calculs, dates (Europe/Paris), formats, schémas zod, accès Supabase, Claude
+proxy.ts              protection des routes : session vérifiée + adresse autorisée
+public/sw.js          service worker (page hors ligne et ressources statiques uniquement)
+supabase/             migration SQL et tests pgTAP
+tests/                tests unitaires
+```
+
+Principes :
+
+- Lectures dans des Server Components (derrière `<Suspense>`), écritures par Server Actions.
+- « Aujourd'hui » est toujours calculé en Europe/Paris (`lib/dates.ts`).
+- Le programme d'entraînement est statique (`lib/programme.ts`).
+- Le service worker ne met en cache ni page de l'app, ni réponse `/api` : seulement la page hors
+  ligne et les fichiers statiques. Hors ligne, un bandeau s'affiche et les boutons
+  d'enregistrement sont désactivés ; la saisie en cours reste à l'écran.

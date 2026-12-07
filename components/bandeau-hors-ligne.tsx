@@ -2,8 +2,7 @@
 
 import { WifiOffIcon } from "lucide-react"
 import { useHorsLigne } from "@/components/hors-ligne"
-
-export const MESSAGE_HORS_LIGNE = "Hors ligne, la saisie reprendra au retour du réseau"
+import { MESSAGE_HORS_LIGNE } from "@/lib/messages"
 
 export function BandeauHorsLigne() {
   const horsLigne = useHorsLigne()
