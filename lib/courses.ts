@@ -86,7 +86,7 @@ function lireQuantite(texte: string): { valeur: number; unite: string } | null {
 }
 
 function ecrire(valeur: number): string {
-  return String(Math.round(valeur * 10) / 10).replace(".", ",")
+  return String(Math.round(valeur * 100) / 100).replace(".", ",")
 }
 
 /** « 150 g » + « 200 g » → « 350 g » ; des unités différentes restent côte à côte. */

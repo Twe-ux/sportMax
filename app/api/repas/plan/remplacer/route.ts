@@ -1,0 +1,67 @@
+import { revalidatePath } from "next/cache"
+import { demanderAClaude, ErreurClaude } from "@/lib/claude"
+import { lireCourses, lireInventaire, lirePlanActif, lireReglages } from "@/lib/donnees"
+import { ingredientsDuPlan, nettoyerRepas, remplacerCoursesDuPlan } from "@/lib/plan"
+import { SYSTEME_REMPLACEMENT, messageRemplacement } from "@/lib/prompts"
+import { routeClaude } from "@/lib/route-claude"
+import { entreeRemplacement, sortieRemplacement } from "@/lib/schemas"
+
+/** « Proposer autre chose » : remplace un repas du plan et ajuste la liste de courses. */
+export const POST = routeClaude({
+  type: "plan",
+  entree: entreeRemplacement,
+  async traiter({ donnees, supabase, userId }): Promise<{ ok: true }> {
+    const [plan, reglages, inventaire, courses] = await Promise.all([
+      lirePlanActif(supabase),
+      lireReglages(supabase),
+      lireInventaire(supabase),
+      lireCourses(supabase),
+    ])
+    const jour = plan?.contenu.jours.find((j) => j.date === donnees.date)
+    const aRemplacer = jour?.repas.find((r) => r.moment === donnees.moment)
+    if (!plan || !jour || !aRemplacer) {
+      throw new ErreurClaude(404, "Ce repas ne fait plus partie du plan.")
+    }
+    const enStock = inventaire.filter((produit) => produit.en_stock)
+
+    const sortie = await demanderAClaude({
+      schema: sortieRemplacement,
+      systeme: SYSTEME_REMPLACEMENT,
+      message: messageRemplacement({
+        moment: donnees.moment,
+        aRemplacer,
+        autresRepasDuJour: jour.repas.filter((r) => r !== aRemplacer),
+        ingredientsDuPlan: ingredientsDuPlan(plan.contenu.jours),
+        reglages,
+        inventaire: enStock,
+      }),
+      maxTokens: 6_000,
+    })
+
+    const nouveau = nettoyerRepas({ ...sortie.repas, moment: donnees.moment })
+    const jours = plan.contenu.jours.map((j) =>
+      j.date === donnees.date
+        ? { ...j, repas: j.repas.map((r) => (r === aRemplacer ? nouveau : r)) }
+        : j
+    )
+
+    const { error } = await supabase
+      .from("plans_repas")
+      .update({ contenu: { jours } })
+      .eq("id", plan.id)
+    if (error) throw new Error(error.message)
+
+    await remplacerCoursesDuPlan({
+      supabase,
+      userId,
+      planId: plan.id,
+      jours,
+      enStock,
+      // Rayons déjà connus pour le reste du plan, plus ceux du nouveau repas.
+      suggestions: [...courses.filter((a) => a.source === "plan"), ...sortie.courses],
+    })
+
+    revalidatePath("/repas/courses")
+    return { ok: true }
+  },
+})
