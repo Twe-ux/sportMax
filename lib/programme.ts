@@ -81,7 +81,7 @@ export const PLANIFICATION: Readonly<Record<number, TypeSeance>> = {
 export const REPOS = "Repos : 1 min 30 à 2 min entre les séries"
 
 export const REGLE_PROGRESSION =
-  "Haut de la fourchette atteint sur toutes les séries ? Ajoute 2,5 kg la prochaine fois."
+  "Haut de la fourchette atteint sur toutes les séries\u00a0? Ajoute 2,5 kg la prochaine fois."
 
 export const IDS_EXERCICES: ReadonlySet<string> = new Set(
   TYPES_SEANCE.flatMap((type) => PROGRAMME[type].map((exercice) => exercice.id))
