@@ -136,12 +136,12 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
               return (
                 <details key={jour.date} className="group" open={ouvertParDefaut}>
                   <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-                    <span className="text-[17px] font-semibold">
+                    <span className="min-w-0 text-[17px] leading-tight font-semibold">
                       {formatDateLongue(jour.date)}
                       {estAujourdhui ? " · aujourd'hui" : ""}
                     </span>
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      <span className="chiffre text-[17px] font-semibold">
+                    <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
+                      <span className="chiffre text-[17px] font-semibold whitespace-nowrap">
                         {formatNombre(kcal)} kcal · {formatSouple(proteines)} g
                       </span>
                       <svg
