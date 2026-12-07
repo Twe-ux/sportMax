@@ -84,6 +84,28 @@ export type Article = Pick<Tables<"courses">, "id" | "nom" | "quantite" | "achet
   source: SourceCourse
 }
 
+// Réponse de /api/repas/idee.
+export interface IngredientIdee {
+  nom: string
+  quantite: string
+  en_stock: boolean
+  /** Produit de l'inventaire correspondant, quand il est en stock. */
+  produit_id: string | null
+}
+
+export interface Idee {
+  titre: string
+  description: string
+  kcal: number
+  proteines_g: number
+  ingredients: IngredientIdee[]
+}
+
+export interface ReponseIdees {
+  moment: Moment
+  idees: Idee[]
+}
+
 /** Résultat d'une Server Action : jamais d'exception pour une erreur attendue. */
 export type Resultat<T = undefined> =
   | (T extends undefined ? { ok: true } : { ok: true; data: T })

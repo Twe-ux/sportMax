@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { EnTete } from "@/components/en-tete"
 import { CarteDuJour } from "@/components/repas/carte-du-jour"
+import { IdeesRepas } from "@/components/repas/idees-repas"
 import { SousNavigation } from "@/components/repas/sous-navigation"
 import { VueJournal } from "@/components/repas/vue-journal"
 import { SquelettePage } from "@/components/squelette"
@@ -55,6 +56,7 @@ async function Contenu() {
         objectifProteines={reglages.objectif_proteines_g}
       />
       <VueJournal repas={repas} />
+      <IdeesRepas />
     </>
   )
 }

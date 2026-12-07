@@ -152,7 +152,7 @@ export const sortiePlan = z.object({
   courses: z.array(articlePlan),
 })
 
-export const sortieRemplacement = z.object({ repas: repasPlan })
+export const sortieRemplacement = z.object({ repas: repasPlan, courses: z.array(articlePlan) })
 
 /** Contenu enregistré dans `plans_repas.contenu`. */
 export const contenuPlan = z.object({ jours: z.array(jourPlan) })

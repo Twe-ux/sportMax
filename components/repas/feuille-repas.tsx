@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react"
 import { toast } from "sonner"
+import { definirStock } from "@/app/actions/inventaire"
 import { enregistrerRepas, supprimerRepas } from "@/app/actions/repas"
 import { useHorsLigne } from "@/components/hors-ligne"
 import {
@@ -25,7 +26,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
+import { appelerClaude } from "@/lib/client-claude"
 import { parseDecimal, versSaisie } from "@/lib/format"
+import type { Estimation } from "@/lib/schemas"
 import { MOMENTS, libelleMoment, type Moment, type Repas } from "@/lib/types"
 
 /** Valeurs proposées (idée de repas, repas du plan) : modifiables avant validation. */
@@ -44,6 +47,11 @@ interface Props {
   /** Repas existant à modifier. */
   repas?: Repas
   prerempli?: Preremplissage
+  /**
+   * Ingrédients du repas présents dans l'inventaire (idée ou plan). Après
+   * l'enregistrement, la feuille demande une fois si l'un d'eux est terminé.
+   */
+  ingredients?: { id: string; nom: string }[]
   /** Appelé après un enregistrement réussi d'un nouveau repas. */
   onEnregistre?: () => void
 }
@@ -61,7 +69,9 @@ export function FeuilleRepas({ ouvert, onOuvertChange, ...props }: Props) {
 
 type Champs = { kcal: string; proteines: string; glucides: string; lipides: string }
 
-function champsDepuis(v?: Preremplissage | Repas): Champs {
+type Valeurs = Pick<Preremplissage, "kcal" | "proteines_g" | "glucides_g" | "lipides_g">
+
+function champsDepuis(v?: Valeurs): Champs {
   return {
     kcal: versSaisie(v?.kcal),
     proteines: versSaisie(v?.proteines_g),
@@ -81,6 +91,7 @@ function Formulaire({
   moment: momentInitial,
   repas,
   prerempli,
+  ingredients = [],
   onEnregistre,
   fermer,
 }: Omit<Props, "ouvert" | "onOuvertChange"> & { fermer: () => void }) {
@@ -89,7 +100,12 @@ function Formulaire({
   const [moment, setMoment] = useState<Moment>(repas?.moment ?? momentInitial)
   const [champs, setChamps] = useState<Champs>(() => champsDepuis(depart))
   const [valeursVisibles, setValeursVisibles] = useState(Boolean(depart))
-  const [source] = useState<"claude" | "manuel">(prerempli ? "claude" : "manuel")
+  const [source, setSource] = useState<"claude" | "manuel">(prerempli ? "claude" : "manuel")
+  const [hypotheses, setHypotheses] = useState<string[]>([])
+  const [estimationEnCours, setEstimationEnCours] = useState(false)
+  const [echecEstimation, setEchecEstimation] = useState<string | null>(null)
+  const [etape, setEtape] = useState<"saisie" | "termine">("saisie")
+  const [termines, setTermines] = useState<string[]>([])
   const [confirmation, setConfirmation] = useState(false)
   const [enCours, demarrer] = useTransition()
   const horsLigne = useHorsLigne()
@@ -101,6 +117,40 @@ function Formulaire({
     inputMode: "decimal" as const,
     autoComplete: "off",
   })
+
+  async function estimer() {
+    if (description.trim() === "") {
+      toast.error("Décris d'abord le repas en quelques mots.")
+      return
+    }
+    setEstimationEnCours(true)
+    setEchecEstimation(null)
+    const reponse = await appelerClaude<Estimation>("/api/repas/estimer", {
+      description: description.trim(),
+    })
+    setEstimationEnCours(false)
+    if (reponse.ok) {
+      setChamps(champsDepuis(reponse.data))
+      setHypotheses(reponse.data.hypotheses)
+      setSource("claude")
+    } else {
+      // L'estimation a échoué : la saisie à la main prend le relais.
+      setEchecEstimation(reponse.erreur)
+    }
+    setValeursVisibles(true)
+  }
+
+  function marquerTermines() {
+    demarrer(async () => {
+      const resultat = await definirStock(termines, false)
+      if (resultat.ok) {
+        toast.success(termines.length > 1 ? "Produits marqués épuisés" : "Produit marqué épuisé")
+        fermer()
+      } else {
+        toast.error(resultat.erreur)
+      }
+    })
+  }
 
   function enregistrer(evenement: FormEvent<HTMLFormElement>) {
     evenement.preventDefault()
@@ -133,8 +183,9 @@ function Formulaire({
       })
       if (resultat.ok) {
         toast.success(repas ? "Repas modifié" : "Repas enregistré")
-        fermer()
         if (!repas) onEnregistre?.()
+        if (!repas && ingredients.length > 0) setEtape("termine")
+        else fermer()
       } else {
         // La feuille reste ouverte avec la saisie : rien n'est perdu.
         toast.error(resultat.erreur)
@@ -154,6 +205,52 @@ function Formulaire({
         toast.error(resultat.erreur)
       }
     })
+  }
+
+  if (etape === "termine") {
+    return (
+      <div className="flex flex-col gap-4 pb-5">
+        <SheetHeader>
+          <SheetTitle>Un ingrédient est-il terminé ?</SheetTitle>
+          <SheetDescription>
+            Coche ce qu&apos;il ne reste plus : ces produits passeront dans « Épuisés ».
+          </SheetDescription>
+        </SheetHeader>
+        <ul className="flex flex-col px-5">
+          {ingredients.map((ingredient) => (
+            <li key={ingredient.id}>
+              <label className="flex min-h-11 items-center gap-3 text-base">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-primary"
+                  checked={termines.includes(ingredient.id)}
+                  onChange={(e) =>
+                    setTermines((actuels) =>
+                      e.target.checked
+                        ? [...actuels, ingredient.id]
+                        : actuels.filter((id) => id !== ingredient.id)
+                    )
+                  }
+                />
+                {ingredient.nom}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-2 px-5">
+          <Button
+            size="md"
+            disabled={termines.length === 0 || enCours || horsLigne}
+            onClick={marquerTermines}
+          >
+            {enCours ? "Enregistrement…" : "Marquer comme épuisé"}
+          </Button>
+          <Button variant="ghost" disabled={enCours} onClick={fermer}>
+            Rien de terminé
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -179,6 +276,24 @@ function Formulaire({
           />
         </Label>
 
+        <Button
+          type="button"
+          variant={valeursVisibles ? "accent" : "default"}
+          disabled={estimationEnCours || horsLigne}
+          onClick={estimer}
+        >
+          {estimationEnCours
+            ? "Estimation en cours…"
+            : valeursVisibles
+              ? "Réestimer avec Claude"
+              : "Estimer avec Claude"}
+        </Button>
+        {echecEstimation ? (
+          <p role="alert" className="text-[15px] text-foreground">
+            {echecEstimation} Tu peux saisir les valeurs toi-même.
+          </p>
+        ) : null}
+
         {valeursVisibles ? (
           <>
             <div className="grid grid-cols-2 gap-2.5">
@@ -199,6 +314,16 @@ function Formulaire({
                 <Input {...champ("lipides")} placeholder="facultatif" />
               </Label>
             </div>
+            {hypotheses.length > 0 ? (
+              <div className="flex flex-col gap-1 text-[14px] text-muted-foreground">
+                <span className="etiquette">Hypothèses retenues</span>
+                <ul className="flex list-disc flex-col gap-0.5 pl-5">
+                  {hypotheses.map((hypothese, i) => (
+                    <li key={i}>{hypothese}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Label>
               Moment
               <select
@@ -227,7 +352,12 @@ function Formulaire({
       </div>
 
       <div className="flex flex-col gap-2 px-5">
-        <Button type="submit" size="md" disabled={!valeursVisibles || enCours || horsLigne}>
+        <Button
+          type="submit"
+          size="md"
+          variant={valeursVisibles ? "default" : "outline"}
+          disabled={!valeursVisibles || estimationEnCours || enCours || horsLigne}
+        >
           {enCours ? "Enregistrement…" : "Enregistrer"}
         </Button>
         {repas ? (
