@@ -1,5 +1,6 @@
 import "server-only"
 import { cache } from "react"
+import { io } from "next/cache"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 
@@ -9,6 +10,9 @@ import { createClient } from "@/lib/supabase/server"
  * Renvoie `null` sans session valide.
  */
 export const lireSession = cache(async () => {
+  // La session et « aujourd'hui » dépendent de l'heure : jamais dans un prérendu
+  // (ni à la construction, ni pour un préchargement de lien).
+  await io()
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
   const userId = data?.claims?.sub

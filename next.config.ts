@@ -3,6 +3,8 @@ import type { NextConfig } from "next"
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // En bas à gauche, l'indicateur de dev recouvre la barre d'onglets.
+  devIndicators: { position: "top-right" },
   turbopack: {
     rules: {
       "*.css": {

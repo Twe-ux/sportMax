@@ -20,7 +20,7 @@ const barlowCondensed = Barlow_Condensed({
 })
 
 export const metadata: Metadata = {
-  title: "Suivi forme",
+  title: { default: "Suivi forme", template: "%s · Suivi forme" },
   description: "Poids, tour de taille, séances et protéines, au même endroit.",
   applicationName: "Suivi forme",
   appleWebApp: {
