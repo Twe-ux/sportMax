@@ -1,26 +1,118 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Palette de la maquette « Suivi forme » */
+  --background: #edf0f3;
+  --foreground: #132030;
+  --card: #ffffff;
+  --card-foreground: #132030;
+  --popover: #ffffff;
+  --popover-foreground: #132030;
+  --primary: #1f4fd8;
+  --primary-foreground: #ffffff;
+  --secondary: #edf0f3;
+  --secondary-foreground: #132030;
+  --muted: #edf0f3;
+  --muted-foreground: #5b6878;
+  --accent: #edf0f3;
+  --accent-foreground: #132030;
+  --destructive: #132030;
+  --border: #d5dbe2;
+  --input: #d5dbe2;
+  --ring: #1f4fd8;
+  --positive: #1a7f4b;
+  /* Carte mise en avant et écran de connexion */
+  --ink: #132030;
+  --ink-foreground: #ffffff;
+  --ink-muted: #b9c4d2;
+  --ink-track: #3a4758;
+  --ink-field: #1c2a3b;
+  --ink-accent: #7ea2ff;
+  --radius: 0.75rem;
+  --tabbar-height: 62px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-positive: var(--positive);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-track: var(--ink-track);
+  --color-ink-field: var(--ink-field);
+  --color-ink-accent: var(--ink-accent);
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-condensed: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 0.875rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-size: 16px;
+    line-height: 1.35;
+    overscroll-behavior-y: none;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Grands chiffres et titres : Barlow Condensed, chiffres tabulaires. */
+@utility chiffre {
+  font-family: var(--font-condensed);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+@utility titre-page {
+  font-family: var(--font-condensed);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+@utility titre-carte {
+  font-family: var(--font-condensed);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+@utility etiquette {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
