@@ -1,21 +1,21 @@
-"use client";
+"use client"
 
-import { useOptimistic, useState, useTransition, type FormEvent } from "react";
-import { X } from "lucide-react";
-import { toast } from "sonner";
+import { useOptimistic, useState, useTransition, type FormEvent } from "react"
+import { X } from "lucide-react"
+import { toast } from "sonner"
 import {
   ajouterArticles,
   cocherArticle,
   rangerAchats,
   supprimerArticle,
-} from "@/app/actions/courses";
-import { useHorsLigne } from "@/components/hors-ligne";
-import { Button } from "@/components/ui/button";
-import { Etiquette } from "@/components/section";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { RAYONS, type Article, type Rayon } from "@/lib/types";
-import { cn } from "@/lib/utils";
+} from "@/app/actions/courses"
+import { useHorsLigne } from "@/components/hors-ligne"
+import { Button } from "@/components/ui/button"
+import { Etiquette } from "@/components/section"
+import { Card, CardHeader } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { RAYONS, type Article, type Rayon } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 const LIBELLES: Record<Rayon, string> = {
   "fruits et légumes": "Fruits et légumes",
@@ -23,17 +23,13 @@ const LIBELLES: Record<Rayon, string> = {
   épicerie: "Épicerie",
   surgelés: "Surgelés",
   autre: "Autre",
-};
+}
 
-function parRayon(
-  articles: readonly Article[],
-): { rayon: Rayon; articles: Article[] }[] {
+function parRayon(articles: readonly Article[]): { rayon: Rayon; articles: Article[] }[] {
   return RAYONS.map((rayon) => ({
     rayon,
-    articles: articles.filter(
-      (article) => (article.rayon ?? "autre") === rayon,
-    ),
-  })).filter((groupe) => groupe.articles.length > 0);
+    articles: articles.filter((article) => (article.rayon ?? "autre") === rayon),
+  })).filter((groupe) => groupe.articles.length > 0)
 }
 
 /** Texte à coller ailleurs : ce qu'il reste à acheter, par rayon. */
@@ -42,88 +38,82 @@ function enTexte(articles: readonly Article[]): string {
     .map(
       (groupe) =>
         `${LIBELLES[groupe.rayon]}\n` +
-        groupe.articles
-          .map((a) => `- ${a.nom}${a.quantite ? ` (${a.quantite})` : ""}`)
-          .join("\n"),
+        groupe.articles.map((a) => `- ${a.nom}${a.quantite ? ` (${a.quantite})` : ""}`).join("\n")
     )
-    .join("\n\n");
+    .join("\n\n")
 }
 
 export function ListeCourses({ articles }: { articles: Article[] }) {
   const [affiches, cocher] = useOptimistic(
     articles,
     (actuels, { id, achete }: { id: string; achete: boolean }) =>
-      actuels.map((article) =>
-        article.id === id ? { ...article, achete } : article,
-      ),
-  );
-  const [nom, setNom] = useState("");
-  const [quantite, setQuantite] = useState("");
-  const [rayon, setRayon] = useState<Rayon>("autre");
-  const [enCours, demarrer] = useTransition();
-  const horsLigne = useHorsLigne();
+      actuels.map((article) => (article.id === id ? { ...article, achete } : article))
+  )
+  const [nom, setNom] = useState("")
+  const [quantite, setQuantite] = useState("")
+  const [rayon, setRayon] = useState<Rayon>("autre")
+  const [enCours, demarrer] = useTransition()
+  const horsLigne = useHorsLigne()
 
-  const achetes = affiches.filter((article) => article.achete).length;
-  const restants = affiches.length - achetes;
+  const achetes = affiches.filter((article) => article.achete).length
+  const restants = affiches.length - achetes
 
   function basculer(article: Article) {
-    const achete = !article.achete;
+    const achete = !article.achete
     demarrer(async () => {
-      cocher({ id: article.id, achete });
-      const resultat = await cocherArticle(article.id, achete);
-      if (!resultat.ok) toast.error(resultat.erreur);
-    });
+      cocher({ id: article.id, achete })
+      const resultat = await cocherArticle(article.id, achete)
+      if (!resultat.ok) toast.error(resultat.erreur)
+    })
   }
 
   function ajouter(evenement: FormEvent<HTMLFormElement>) {
-    evenement.preventDefault();
+    evenement.preventDefault()
     if (nom.trim() === "") {
-      toast.error("Écris le nom de l'article.");
-      return;
+      toast.error("Écris le nom de l'article.")
+      return
     }
     demarrer(async () => {
       const resultat = await ajouterArticles([
         { nom: nom.trim(), quantite: quantite.trim() || null, rayon },
-      ]);
+      ])
       if (!resultat.ok) {
-        toast.error(resultat.erreur);
-        return;
+        toast.error(resultat.erreur)
+        return
       }
-      if (resultat.data.ajoutes === 0) toast.info("Déjà sur la liste");
-      setNom("");
-      setQuantite("");
-    });
+      if (resultat.data.ajoutes === 0) toast.info("Déjà sur la liste")
+      setNom("")
+      setQuantite("")
+    })
   }
 
   function retirer(article: Article) {
     demarrer(async () => {
-      const resultat = await supprimerArticle(article.id);
-      if (!resultat.ok) toast.error(resultat.erreur);
-    });
+      const resultat = await supprimerArticle(article.id)
+      if (!resultat.ok) toast.error(resultat.erreur)
+    })
   }
 
   function ranger() {
     demarrer(async () => {
-      const resultat = await rangerAchats();
+      const resultat = await rangerAchats()
       if (!resultat.ok) {
-        toast.error(resultat.erreur);
-        return;
+        toast.error(resultat.erreur)
+        return
       }
-      const n = resultat.data.ranges;
+      const n = resultat.data.ranges
       toast.success(
-        n === 1
-          ? "1 achat rangé dans les placards"
-          : `${n} achats rangés dans les placards`,
-      );
-    });
+        n === 1 ? "1 achat rangé dans les placards" : `${n} achats rangés dans les placards`
+      )
+    })
   }
 
   async function copier() {
     try {
-      await navigator.clipboard.writeText(enTexte(affiches));
-      toast.success("Liste copiée");
+      await navigator.clipboard.writeText(enTexte(affiches))
+      toast.success("Liste copiée")
     } catch {
-      toast.error("Copie impossible sur cet appareil.");
+      toast.error("Copie impossible sur cet appareil.")
     }
   }
 
@@ -151,15 +141,10 @@ export function ListeCourses({ articles }: { articles: Article[] }) {
         <div className="flex flex-col gap-2">
           {parRayon(affiches).map((groupe) => (
             <section key={groupe.rayon} aria-label={LIBELLES[groupe.rayon]}>
-              <h3 className="etiquette border-b border-border pb-1.5">
-                {LIBELLES[groupe.rayon]}
-              </h3>
+              <h3 className="etiquette border-b border-border pb-1.5">{LIBELLES[groupe.rayon]}</h3>
               <ul className="flex flex-col divide-y divide-border">
                 {groupe.articles.map((article) => (
-                  <li
-                    key={article.id}
-                    className="flex min-h-[52px] items-center gap-1"
-                  >
+                  <li key={article.id} className="flex min-h-[52px] items-center gap-1">
                     <label className="flex min-h-[52px] min-w-0 flex-1 cursor-pointer items-center gap-3">
                       <input
                         type="checkbox"
@@ -171,8 +156,7 @@ export function ListeCourses({ articles }: { articles: Article[] }) {
                       <span
                         className={cn(
                           "min-w-0 flex-1 text-base leading-tight break-words",
-                          article.achete &&
-                            "text-muted-foreground line-through",
+                          article.achete && "text-muted-foreground line-through"
                         )}
                       >
                         {article.nom}
@@ -201,10 +185,7 @@ export function ListeCourses({ articles }: { articles: Article[] }) {
         </div>
       )}
 
-      <form
-        onSubmit={ajouter}
-        className="flex flex-col gap-2 border-t border-border pt-3"
-      >
+      <form onSubmit={ajouter} className="flex flex-col gap-2 border-t border-border pt-3">
         <span className="etiquette">Ajouter un article</span>
         <Input
           value={nom}
@@ -240,11 +221,7 @@ export function ListeCourses({ articles }: { articles: Article[] }) {
       </form>
 
       <div className="flex flex-col gap-2 border-t border-border pt-3">
-        <Button
-          size="md"
-          disabled={achetes === 0 || enCours || horsLigne}
-          onClick={ranger}
-        >
+        <Button size="md" disabled={achetes === 0 || enCours || horsLigne} onClick={ranger}>
           {achetes === 0
             ? "Ranger les achats"
             : achetes === 1
@@ -256,5 +233,5 @@ export function ListeCourses({ articles }: { articles: Article[] }) {
         </Button>
       </div>
     </Card>
-  );
+  )
 }

@@ -1,12 +1,12 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { RecetteDuPlan } from "@/components/courses/recette-du-plan";
-import { useHorsLigne } from "@/components/hors-ligne";
-import { FeuilleRepas } from "@/components/repas/feuille-repas";
-import { Squelette } from "@/components/squelette";
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { toast } from "sonner"
+import { RecetteDuPlan } from "@/components/courses/recette-du-plan"
+import { useHorsLigne } from "@/components/hors-ligne"
+import { FeuilleRepas } from "@/components/repas/feuille-repas"
+import { Squelette } from "@/components/squelette"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,96 +16,90 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Etiquette } from "@/components/section";
-import { Card, CardDescription, CardHeader } from "@/components/ui/card";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { appelerClaude } from "@/lib/client-claude";
-import { trouverProduit } from "@/lib/courses";
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Etiquette } from "@/components/section"
+import { Card, CardDescription, CardHeader } from "@/components/ui/card"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { planRepetitif } from "@/lib/carte"
+import { appelerClaude } from "@/lib/client-claude"
+import { trouverProduit } from "@/lib/courses"
 import {
   INITIALES_JOURS,
   formatDateCourte,
   formatDateLongue,
   indiceJour,
   numeroDuJour,
-} from "@/lib/dates";
-import { formatNombre, formatSouple } from "@/lib/format";
-import type { JourPlan, RepasPlan } from "@/lib/schemas";
-import { libelleMoment } from "@/lib/types";
-import { cn } from "@/lib/utils";
+} from "@/lib/dates"
+import { formatNombre, formatSouple } from "@/lib/format"
+import type { JourPlan, RepasPlan } from "@/lib/schemas"
+import { libelleMoment } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 export interface PlanAffiche {
-  date_debut: string;
-  nb_jours: number;
-  jours: JourPlan[];
+  date_debut: string
+  nb_jours: number
+  jours: JourPlan[]
 }
 
 interface Props {
-  plan: PlanAffiche | null;
-  aujourdhui: string;
+  plan: PlanAffiche | null
+  aujourdhui: string
   /** Produits en stock, pour proposer « Un ingrédient est-il terminé ? ». */
-  enStock: { id: string; nom: string }[];
+  enStock: { id: string; nom: string }[]
 }
 
-const DUREES = [3, 5, 7] as const;
+const DUREES = [3, 5, 7] as const
 
 function enListe(repas: RepasPlan): string {
-  return repas.ingredients
-    .map((i) => (i.quantite ? `${i.nom} (${i.quantite})` : i.nom))
-    .join(", ");
+  return repas.ingredients.map((i) => (i.quantite ? `${i.nom} (${i.quantite})` : i.nom)).join(", ")
 }
 
 export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
-  const [nbJours, setNbJours] = useState<(typeof DUREES)[number]>(5);
-  const [generation, setGeneration] = useState(false);
-  const [confirmation, setConfirmation] = useState(false);
-  const [remplacement, setRemplacement] = useState<string | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [aAjouter, setAAjouter] = useState<RepasPlan | null>(null);
-  const [feuilleOuverte, setFeuilleOuverte] = useState(false);
-  const [jourChoisi, setJourChoisi] = useState<string | null>(null);
-  const horsLigne = useHorsLigne();
-  const router = useRouter();
+  const [nbJours, setNbJours] = useState<(typeof DUREES)[number]>(5)
+  const [generation, setGeneration] = useState(false)
+  const [confirmation, setConfirmation] = useState(false)
+  const [remplacement, setRemplacement] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [aAjouter, setAAjouter] = useState<RepasPlan | null>(null)
+  const [feuilleOuverte, setFeuilleOuverte] = useState(false)
+  const [jourChoisi, setJourChoisi] = useState<string | null>(null)
+  const horsLigne = useHorsLigne()
+  const router = useRouter()
 
   async function preparer() {
-    setConfirmation(false);
-    setGeneration(true);
-    setErreur(null);
+    setConfirmation(false)
+    setGeneration(true)
+    setErreur(null)
     // Le serveur se donne 60 s pour cette route.
     const reponse = await appelerClaude<{ ok: true }>(
       "/api/repas/plan",
       { nb_jours: nbJours },
-      65_000,
-    );
+      65_000
+    )
     if (reponse.ok) {
-      router.refresh();
-      toast.success("Plan et liste de courses prêts");
+      router.refresh()
+      toast.success("Plan et liste de courses prêts")
     } else {
-      setErreur(
-        `${reponse.erreur} Tu peux réessayer, ou ajouter des articles à la main.`,
-      );
+      setErreur(`${reponse.erreur} Tu peux réessayer, ou ajouter des articles à la main.`)
     }
-    setGeneration(false);
+    setGeneration(false)
   }
 
   async function remplacer(date: string, repas: RepasPlan) {
-    const cle = `${date}:${repas.moment}`;
-    setRemplacement(cle);
-    const reponse = await appelerClaude<{ ok: true }>(
-      "/api/repas/plan/remplacer",
-      {
-        date,
-        moment: repas.moment,
-      },
-    );
+    const cle = `${date}:${repas.moment}`
+    setRemplacement(cle)
+    const reponse = await appelerClaude<{ ok: true }>("/api/repas/plan/remplacer", {
+      date,
+      moment: repas.moment,
+    })
     if (reponse.ok) {
-      router.refresh();
-      toast.success("Repas remplacé, liste de courses ajustée");
+      router.refresh()
+      toast.success("Repas remplacé, liste de courses ajustée")
     } else {
-      toast.error(reponse.erreur);
+      toast.error(reponse.erreur)
     }
-    setRemplacement(null);
+    setRemplacement(null)
   }
 
   const choixDuree = (
@@ -113,35 +107,27 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
       type="single"
       value={String(nbJours)}
       onValueChange={(valeur) => {
-        if (valeur) setNbJours(Number(valeur) as (typeof DUREES)[number]);
+        if (valeur) setNbJours(Number(valeur) as (typeof DUREES)[number])
       }}
       aria-label="Nombre de jours du plan"
     >
       {DUREES.map((duree) => (
-        <ToggleGroupItem
-          key={duree}
-          value={String(duree)}
-          disabled={generation}
-        >
+        <ToggleGroupItem key={duree} value={String(duree)} disabled={generation}>
           {duree} jours
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
-  );
+  )
 
   // Jour affiché : celui choisi, sinon aujourd'hui s'il est au plan, sinon le premier.
   const jour = plan
     ? (plan.jours.find((j) => j.date === jourChoisi) ??
       plan.jours.find((j) => j.date === aujourdhui) ??
       plan.jours[0])
-    : null;
-  const totalKcal = jour
-    ? jour.repas.reduce((somme, r) => somme + r.kcal, 0)
-    : 0;
-  const totalProteines = jour
-    ? jour.repas.reduce((somme, r) => somme + r.proteines_g, 0)
-    : 0;
-  const estAujourdhui = jour?.date === aujourdhui;
+    : null
+  const totalKcal = jour ? jour.repas.reduce((somme, r) => somme + r.kcal, 0) : 0
+  const totalProteines = jour ? jour.repas.reduce((somme, r) => somme + r.proteines_g, 0) : 0
+  const estAujourdhui = jour?.date === aujourdhui
 
   return (
     <Card plate className="gap-3">
@@ -160,8 +146,8 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
       {generation ? (
         <div className="flex flex-col gap-2" role="status">
           <p className="text-[15px]">
-            Claude prépare ton plan sur {nbJours} jours et la liste de courses.
-            Cela peut prendre jusqu&apos;à une minute.
+            Claude prépare ton plan sur {nbJours} jours et la liste de courses. Cela peut prendre
+            jusqu&apos;à une minute.
           </p>
           <Squelette hauteur={58} />
           <Squelette hauteur={68} />
@@ -169,11 +155,17 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
         </div>
       ) : plan && jour ? (
         <>
+          {planRepetitif(plan.jours) ? (
+            <p role="status" className="rounded-2xl bg-card p-4 text-[15px] leading-snug">
+              Ce plan sert les mêmes plats d&apos;un jour à l&apos;autre. Touche « Refaire un plan »
+              en bas : chaque déjeuner et chaque dîner sera désormais un plat différent.
+            </p>
+          ) : null}
           <ToggleGroup
             type="single"
             value={jour.date}
             onValueChange={(date) => {
-              if (date) setJourChoisi(date);
+              if (date) setJourChoisi(date)
             }}
             aria-label="Jour du plan affiché"
           >
@@ -184,15 +176,13 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
                 aria-label={formatDateLongue(j.date)}
                 className={cn(
                   "h-[58px] flex-col gap-0.5 rounded-2xl px-0",
-                  j.date === aujourdhui && "border-primary",
+                  j.date === aujourdhui && "border-primary"
                 )}
               >
                 <span className="text-[12px] leading-none font-semibold">
                   {INITIALES_JOURS[indiceJour(j.date)]}
                 </span>
-                <span className="chiffre text-[22px] font-bold">
-                  {numeroDuJour(j.date)}
-                </span>
+                <span className="chiffre text-[22px] font-bold">{numeroDuJour(j.date)}</span>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -212,7 +202,7 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
               </span>
             </div>
             {jour.repas.map((repas) => {
-              const cle = `${jour.date}:${repas.moment}`;
+              const cle = `${jour.date}:${repas.moment}`
               return (
                 <RecetteDuPlan
                   key={cle}
@@ -227,9 +217,7 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
                         aria-label={`Proposer autre chose : ${libelleMoment(repas.moment)}, ${formatDateLongue(jour.date)}`}
                         onClick={() => remplacer(jour.date, repas)}
                       >
-                        {remplacement === cle
-                          ? "Claude cherche…"
-                          : "Proposer autre chose"}
+                        {remplacement === cle ? "Claude cherche…" : "Proposer autre chose"}
                       </Button>
                       {estAujourdhui ? (
                         <Button
@@ -237,8 +225,8 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
                           className="px-4"
                           aria-label={`Ajouter au journal : ${repas.titre}`}
                           onClick={() => {
-                            setAAjouter(repas);
-                            setFeuilleOuverte(true);
+                            setAAjouter(repas)
+                            setFeuilleOuverte(true)
                           }}
                         >
                           Ajouter au journal
@@ -247,15 +235,14 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
                     </>
                   }
                 />
-              );
+              )
             })}
           </div>
         </>
       ) : (
         <CardDescription>
-          Claude compose des repas qui respectent tes objectifs en utilisant
-          d&apos;abord ce que tu as en stock, puis en déduit la liste de
-          courses.
+          Claude compose des repas qui respectent tes objectifs en utilisant d&apos;abord ce que tu
+          as en stock, puis en déduit la liste de courses.
         </CardDescription>
       )}
 
@@ -272,11 +259,7 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
         disabled={generation || horsLigne}
         onClick={() => (plan ? setConfirmation(true) : preparer())}
       >
-        {generation
-          ? "Préparation en cours…"
-          : plan
-            ? "Refaire un plan"
-            : "Préparer mes courses"}
+        {generation ? "Préparation en cours…" : plan ? "Refaire un plan" : "Préparer mes courses"}
       </Button>
 
       <AlertDialog open={confirmation} onOpenChange={setConfirmation}>
@@ -284,17 +267,17 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle>Refaire un plan ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Le plan actuel sera remplacé par un nouveau plan de {nbJours}{" "}
-              jours. Les articles du plan pas encore achetés quitteront la liste
-              ; les articles cochés ou ajoutés à la main restent.
+              Le plan actuel sera remplacé par un nouveau plan de {nbJours} jours. Les articles du
+              plan pas encore achetés quitteront la liste ; les articles cochés ou ajoutés à la main
+              restent.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
-                e.preventDefault();
-                void preparer();
+                e.preventDefault()
+                void preparer()
               }}
             >
               Refaire le plan
@@ -309,19 +292,16 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
           onOuvertChange={setFeuilleOuverte}
           moment={aAjouter.moment}
           prerempli={{
-            description: `${aAjouter.titre} : ${enListe(aAjouter)}`.slice(
-              0,
-              500,
-            ),
+            description: `${aAjouter.titre} : ${enListe(aAjouter)}`.slice(0, 500),
             kcal: aAjouter.kcal,
             proteines_g: aAjouter.proteines_g,
           }}
           ingredients={aAjouter.ingredients.flatMap((ingredient) => {
-            const produit = trouverProduit(ingredient.nom, enStock);
-            return produit ? [{ id: produit.id, nom: produit.nom }] : [];
+            const produit = trouverProduit(ingredient.nom, enStock)
+            return produit ? [{ id: produit.id, nom: produit.nom }] : []
           })}
         />
       ) : null}
     </Card>
-  );
+  )
 }

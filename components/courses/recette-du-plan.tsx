@@ -1,16 +1,16 @@
-import type { ReactNode } from "react";
-import { Etiquette } from "@/components/section";
-import { trouverProduit } from "@/lib/courses";
-import { formatNombre, formatSouple } from "@/lib/format";
-import type { RepasPlan } from "@/lib/schemas";
-import { libelleMoment } from "@/lib/types";
+import type { ReactNode } from "react"
+import { Etiquette } from "@/components/section"
+import { trouverProduit } from "@/lib/courses"
+import { formatNombre, formatSouple } from "@/lib/format"
+import type { RepasPlan } from "@/lib/schemas"
+import { libelleMoment } from "@/lib/types"
 
 interface Props {
-  repas: RepasPlan;
+  repas: RepasPlan
   /** Produits en stock : les ingrédients déjà à la maison sont signalés. */
-  enStock: readonly { nom: string }[];
+  enStock: readonly { nom: string }[]
   /** Boutons du repas (remplacer, ajouter au journal). */
-  actions: ReactNode;
+  actions: ReactNode
 }
 
 /**
@@ -18,22 +18,16 @@ interface Props {
  * déplie sur la recette, ingrédients alignés puis étapes numérotées.
  */
 export function RecetteDuPlan({ repas, enStock, actions }: Props) {
-  const etapes = repas.etapes ?? [];
+  const etapes = repas.etapes ?? []
   return (
     <details className="group border-b border-border">
       <summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-3 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <Etiquette domaine="nutrition">
-            {libelleMoment(repas.moment)}
-          </Etiquette>
-          <span className="text-[17px] leading-tight font-semibold">
-            {repas.titre}
-          </span>
+          <Etiquette domaine="nutrition">{libelleMoment(repas.moment)}</Etiquette>
+          <span className="text-[17px] leading-tight font-semibold">{repas.titre}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-0.5">
-          <span className="chiffre text-[19px] font-semibold">
-            {formatNombre(repas.kcal)} kcal
-          </span>
+          <span className="chiffre text-[19px] font-semibold">{formatNombre(repas.kcal)} kcal</span>
           <span className="text-[13px] text-muted-foreground">
             {formatSouple(repas.proteines_g)} g de protéines
           </span>
@@ -101,5 +95,5 @@ export function RecetteDuPlan({ repas, enStock, actions }: Props) {
         <div className="flex flex-wrap gap-2">{actions}</div>
       </div>
     </details>
-  );
+  )
 }

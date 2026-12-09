@@ -101,7 +101,7 @@ La clé n'est lue que dans `lib/claude.ts` (module `server-only`).
 | `POST /api/repas/estimer` | Estime calories et macros d'un repas décrit en une phrase |
 | `POST /api/repas/idee` | Trois idées de repas selon le reste du jour et l'inventaire |
 | `POST /api/inventaire/analyser` | Découpe une phrase en produits, avec emplacement proposé |
-| `POST /api/repas/plan` | Carte de recettes pour 3, 5 ou 7 jours, composée en plan, et liste de courses (60 s max) |
+| `POST /api/repas/plan` | Recettes d'un plan de 3, 5 ou 7 jours dont le serveur choisit les plats, et liste de courses (60 s max) |
 | `POST /api/repas/plan/remplacer` | Remplace un repas du plan (« Proposer autre chose ») |
 
 Règles communes (`lib/route-claude.ts`) : session vérifiée (401), entrée validée avec zod (400),
@@ -110,12 +110,15 @@ délai de 20 s (504), réponses jamais mises en cache. En cas d'échec, l'écran
 à la main. La liste de courses est recalculée par le serveur (`lib/courses.ts`) : le modèle ne
 fournit que le rayon de chaque ingrédient.
 
-Variété du plan : Claude ne construit pas les journées. Il fournit une carte de recettes toutes
-différentes (deux plats par jour, plus des petits-déjeuners et collations en rotation), avec
-ingrédients, rayon et étapes de préparation ; le serveur retire les doublons et répartit la
-carte sur les jours (`lib/carte.ts`). Deux journées ne peuvent donc pas être la copie l'une de
-l'autre. Si la carte reçue est trop courte, le serveur demande les plats manquants ; les plats
-du plan précédent sont transmis pour ne pas être reproposés.
+Variété du plan : laissé libre, le modèle propose le même plat d'un jour à l'autre. Le choix
+des plats revient donc au serveur (`lib/carte.ts`) : il tire dans une liste de 28 fiches
+(protéine, accompagnement, préparation) un plat différent pour chaque déjeuner et chaque dîner,
+plus des petits-déjeuners et collations en rotation. Claude écrit seulement la recette de
+chaque fiche (ingrédients, rayon, étapes), en plusieurs demandes parallèles ; les recettes
+manquantes sont redemandées. Le plan suivant reprend la liste là où le précédent s'est arrêté,
+si bien que deux plans de 7 jours à la suite n'ont aucun plat en commun. Les idées de repas et
+« Proposer autre chose » partent aussi de fiches tirées au hasard. Pour changer les plats
+proposés, modifier `FICHES_PLATS`.
 
 ## Scripts
 

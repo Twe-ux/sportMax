@@ -1,103 +1,106 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath } from "next/cache"
 import {
-  besoinsDuPlan,
+  canevasDuPlan,
   ciblesParRecette,
   composerPlan,
+  departSuivant,
+  lignesManquantes,
+  rattacher,
   rayonsDesRecettes,
-  sansDoublon,
-  titresDesPlats,
-} from "@/lib/carte";
-import { demanderAClaude, ErreurClaude } from "@/lib/claude";
-import { ajouterJours, aujourdhuiParis } from "@/lib/dates";
-import { lireInventaire, lirePlanActif, lireReglages } from "@/lib/donnees";
-import { nettoyerJour, remplacerCoursesDuPlan } from "@/lib/plan";
-import { SYSTEME_PLAN, messagePlan } from "@/lib/prompts";
-import { routeClaude } from "@/lib/route-claude";
-import { entreePlan, sortieCarte } from "@/lib/schemas";
+  type LigneCanevas,
+} from "@/lib/carte"
+import { demanderAClaude, ErreurClaude } from "@/lib/claude"
+import { ajouterJours, aujourdhuiParis } from "@/lib/dates"
+import { lireInventaire, lirePlanActif, lireReglages } from "@/lib/donnees"
+import { nettoyerJour, remplacerCoursesDuPlan } from "@/lib/plan"
+import { SYSTEME_PLAN, messagePlan } from "@/lib/prompts"
+import { routeClaude } from "@/lib/route-claude"
+import { entreePlan, sortieRecettes, type RecetteNumerotee } from "@/lib/schemas"
 
 // Le plan demande plus de temps que les autres routes : 60 s au plus.
-export const maxDuration = 60;
-const DELAI_MS = 57_000;
-/** En dessous, une demande de complément n'aurait pas le temps d'aboutir. */
-const DELAI_COMPLEMENT_MS = 15_000;
+export const maxDuration = 60
+const DELAI_MS = 55_000
+/** En dessous, redemander les recettes manquantes n'aurait pas le temps d'aboutir. */
+const DELAI_COMPLEMENT_MS = 12_000
+/** Recettes par demande : plusieurs petites demandes en parallèle vont plus vite qu'une grande. */
+const RECETTES_PAR_DEMANDE = 6
+
+function parPaquets<T>(liste: readonly T[], taille: number): T[][] {
+  const paquets: T[][] = []
+  for (let i = 0; i < liste.length; i += taille) paquets.push(liste.slice(i, i + taille))
+  return paquets
+}
 
 /**
  * « Préparer mes courses » : plan de repas sur 3, 5 ou 7 jours à partir de
  * demain, puis liste de courses recalculée par le serveur.
  *
- * Claude fournit une carte de recettes toutes différentes ; le serveur les
- * répartit sur les jours (`lib/carte.ts`). Deux journées ne peuvent donc pas
- * être la copie l'une de l'autre.
+ * Le serveur choisit les plats (`lib/carte.ts`) : un plat différent pour chaque
+ * déjeuner et chaque dîner. Claude n'écrit que la recette de chacun. Deux
+ * journées ne peuvent donc pas être la copie l'une de l'autre.
  */
 export const POST = routeClaude({
   type: "plan",
   entree: entreePlan,
   async traiter({ donnees, supabase, userId }): Promise<{ ok: true }> {
-    const aujourdhui = aujourdhuiParis();
+    const aujourdhui = aujourdhuiParis()
     const dates = Array.from({ length: donnees.nb_jours }, (_, i) =>
-      ajouterJours(aujourdhui, i + 1),
-    );
+      ajouterJours(aujourdhui, i + 1)
+    )
     const [reglages, inventaire, precedent] = await Promise.all([
       lireReglages(supabase),
       lireInventaire(supabase),
       lirePlanActif(supabase),
-    ]);
-    const enStock = inventaire.filter((produit) => produit.en_stock);
-    const besoins = besoinsDuPlan(donnees.nb_jours);
-    const commun = {
-      nbJours: donnees.nb_jours,
-      cibles: ciblesParRecette(reglages),
-      inventaire: enStock,
-      platsRecents: precedent ? titresDesPlats(precedent.contenu.jours) : [],
-    };
+    ])
+    const enStock = inventaire.filter((produit) => produit.en_stock)
+    const cibles = ciblesParRecette(reglages)
+    const depart = departSuivant(
+      precedent ? { depart: precedent.contenu.depart, nbJours: precedent.nb_jours } : null
+    )
+    const canevas = canevasDuPlan(donnees.nb_jours, depart)
 
-    const debut = Date.now();
-    const carte = await demanderAClaude({
-      schema: sortieCarte,
-      systeme: SYSTEME_PLAN,
-      message: messagePlan({ ...commun, besoins }),
-      delaiMs: DELAI_MS,
-      maxTokens: 24_000,
-    });
+    const debut = Date.now()
+    const reste = () => DELAI_MS - (Date.now() - debut)
+    /** Demande les recettes de ces lignes ; une demande en échec ne bloque pas les autres. */
+    const ecrire = async (lignes: readonly LigneCanevas[]): Promise<RecetteNumerotee[]> => {
+      const reponses = await Promise.allSettled(
+        parPaquets(lignes, RECETTES_PAR_DEMANDE).map(async (paquet) => {
+          const sortie = await demanderAClaude({
+            schema: sortieRecettes,
+            systeme: SYSTEME_PLAN,
+            message: messagePlan({ lignes: paquet, cibles, inventaire: enStock }),
+            delaiMs: Math.max(reste(), 1_000),
+            maxTokens: 8_000,
+          })
+          return rattacher(paquet, sortie.recettes)
+        })
+      )
+      const erreurs = reponses.filter((r) => r.status === "rejected").map((r) => r.reason)
+      const inattendue = erreurs.find((erreur) => !(erreur instanceof ErreurClaude))
+      if (inattendue) throw inattendue
+      const recettes = reponses.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+      // Aucune réponse du tout : l'erreur de Claude est plus parlante qu'un plan incomplet.
+      if (recettes.length === 0 && erreurs.length > 0) throw erreurs[0]
+      return recettes
+    }
 
-    // Carte trop courte (plats en double ou manquants) : on demande les plats
-    // qui manquent, s'il reste du temps. Sinon le plan se fait avec la carte reçue.
-    let plats = sansDoublon(carte.plats);
-    const reste = DELAI_MS - (Date.now() - debut);
-    if (
-      plats.length > 0 &&
-      plats.length < besoins.plats &&
-      reste >= DELAI_COMPLEMENT_MS
-    ) {
+    let recettes = await ecrire(canevas)
+    const manquantes = lignesManquantes(canevas, recettes)
+    if (manquantes.length > 0 && reste() >= DELAI_COMPLEMENT_MS) {
       try {
-        const complement = await demanderAClaude({
-          schema: sortieCarte,
-          systeme: SYSTEME_PLAN,
-          message: messagePlan({
-            ...commun,
-            besoins: { ...besoins, plats: besoins.plats - plats.length },
-            platsRetenus: plats.map((plat) => plat.titre),
-          }),
-          delaiMs: reste,
-          maxTokens: 12_000,
-        });
-        plats = sansDoublon([...plats, ...complement.plats]);
+        recettes = [...recettes, ...(await ecrire(manquantes))]
       } catch (erreur) {
-        if (!(erreur instanceof ErreurClaude)) throw erreur;
+        if (!(erreur instanceof ErreurClaude)) throw erreur
       }
     }
 
-    const recettes = { ...carte, plats };
-    const jours = composerPlan(dates, recettes).map(nettoyerJour);
+    const jours = composerPlan(dates, canevas, recettes).map(nettoyerJour)
     if (jours.length === 0) {
-      throw new ErreurClaude(502, "Le plan reçu est incomplet. Réessaie.");
+      throw new ErreurClaude(502, "Le plan reçu est incomplet. Réessaie.")
     }
 
-    const archivage = await supabase
-      .from("plans_repas")
-      .update({ actif: false })
-      .eq("actif", true);
-    if (archivage.error) throw new Error(archivage.error.message);
+    const archivage = await supabase.from("plans_repas").update({ actif: false }).eq("actif", true)
+    if (archivage.error) throw new Error(archivage.error.message)
 
     const { data: plan, error } = await supabase
       .from("plans_repas")
@@ -105,12 +108,12 @@ export const POST = routeClaude({
         user_id: userId,
         date_debut: dates[0],
         nb_jours: donnees.nb_jours,
-        contenu: { jours },
+        contenu: { jours, depart },
         actif: true,
       })
       .select("id")
-      .single();
-    if (error) throw new Error(error.message);
+      .single()
+    if (error) throw new Error(error.message)
 
     await remplacerCoursesDuPlan({
       supabase,
@@ -118,15 +121,11 @@ export const POST = routeClaude({
       planId: plan.id,
       jours,
       enStock,
-      suggestions: rayonsDesRecettes([
-        ...recettes.plats,
-        ...recettes.petits_dejeuners,
-        ...recettes.collations,
-      ]),
-    });
+      suggestions: rayonsDesRecettes(recettes),
+    })
 
-    revalidatePath("/repas/courses");
-    revalidatePath("/repas/placards");
-    return { ok: true };
+    revalidatePath("/repas/courses")
+    revalidatePath("/repas/placards")
+    return { ok: true }
   },
-});
+})

@@ -1,17 +1,17 @@
 // Programme d'entraînement : statique, pas en base.
 
-export type TypeSeance = "A" | "B" | "C";
+export type TypeSeance = "A" | "B" | "C"
 
-export const TYPES_SEANCE: readonly TypeSeance[] = ["A", "B", "C"];
+export const TYPES_SEANCE: readonly TypeSeance[] = ["A", "B", "C"]
 
 export interface Exercice {
   /** Identifiant stable, utilisé comme `exercice_id` dans la table `charges`. */
-  id: string;
-  nom: string;
-  series: string;
-  poidsDuCorps?: boolean;
+  id: string
+  nom: string
+  series: string
+  poidsDuCorps?: boolean
   /** Deux ou trois repères d'exécution, affichés à côté de l'animation. */
-  consignes: readonly string[];
+  consignes: readonly string[]
 }
 
 export const PROGRAMME: Record<TypeSeance, Exercice[]> = {
@@ -183,22 +183,20 @@ export const PROGRAMME: Record<TypeSeance, Exercice[]> = {
       ],
     },
   ],
-};
+}
 
 /** Planification par défaut, par indice de jour (0 = lundi) : A lundi, B mercredi, C vendredi. */
 export const PLANIFICATION: Readonly<Record<number, TypeSeance>> = {
   0: "A",
   2: "B",
   4: "C",
-};
+}
 
-export const REPOS = "Repos : 1 min 30 à 2 min entre les séries";
+export const REPOS = "Repos : 1 min 30 à 2 min entre les séries"
 
 export const REGLE_PROGRESSION =
-  "Haut de la fourchette atteint sur toutes les séries\u00a0? Ajoute 2,5 kg la prochaine fois.";
+  "Haut de la fourchette atteint sur toutes les séries\u00a0? Ajoute 2,5 kg la prochaine fois."
 
 export const IDS_EXERCICES: ReadonlySet<string> = new Set(
-  TYPES_SEANCE.flatMap((type) =>
-    PROGRAMME[type].map((exercice) => exercice.id),
-  ),
-);
+  TYPES_SEANCE.flatMap((type) => PROGRAMME[type].map((exercice) => exercice.id))
+)

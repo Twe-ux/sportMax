@@ -1,4 +1,5 @@
 import { resteDuJour, totauxDuJour } from "@/lib/calculs"
+import { pistesPourIdees } from "@/lib/carte"
 import { demanderAClaude, ErreurClaude } from "@/lib/claude"
 import { trouverProduit } from "@/lib/courses"
 import { aujourdhuiParis, heureParis } from "@/lib/dates"
@@ -40,7 +41,13 @@ export const POST = routeClaude({
     const sortie = await demanderAClaude({
       schema: sortieIdee,
       systeme: SYSTEME_IDEES,
-      message: messageIdees({ moment, reste, reglages, inventaire: enStock }),
+      message: messageIdees({
+        moment,
+        reste,
+        reglages,
+        inventaire: enStock,
+        pistes: pistesPourIdees(moment),
+      }),
       maxTokens: 6_000,
     })
 
