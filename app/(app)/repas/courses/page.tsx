@@ -4,6 +4,7 @@ import { ListeCourses } from "@/components/courses/liste-courses"
 import { PlanRepas } from "@/components/courses/plan-repas"
 import { EnTete } from "@/components/en-tete"
 import { SousNavigation } from "@/components/repas/sous-navigation"
+import { Filet } from "@/components/section"
 import { SquelettePage } from "@/components/squelette"
 import { aujourdhuiParis } from "@/lib/dates"
 import { lireCourses, lireInventaire, lirePlanActif } from "@/lib/donnees"
@@ -44,6 +45,7 @@ async function Contenu() {
           .filter((produit) => produit.en_stock)
           .map((produit) => ({ id: produit.id, nom: produit.nom }))}
       />
+      <Filet />
       <ListeCourses articles={articles} />
     </>
   )

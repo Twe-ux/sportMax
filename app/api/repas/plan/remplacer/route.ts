@@ -1,11 +1,20 @@
-import { revalidatePath } from "next/cache"
-import { demanderAClaude, ErreurClaude } from "@/lib/claude"
-import { lireCourses, lireInventaire, lirePlanActif, lireReglages } from "@/lib/donnees"
-import { ingredientsDuPlan, nettoyerRepas, remplacerCoursesDuPlan } from "@/lib/plan"
-import { SYSTEME_REMPLACEMENT, messageRemplacement } from "@/lib/prompts"
-import { routeClaude } from "@/lib/route-claude"
-import { entreeRemplacement, sortieRemplacement } from "@/lib/schemas"
-import { titresDuPlan } from "@/lib/variete"
+import { revalidatePath } from "next/cache";
+import { rayonsDesRecettes, titresDuPlan } from "@/lib/carte";
+import { demanderAClaude, ErreurClaude } from "@/lib/claude";
+import {
+  lireCourses,
+  lireInventaire,
+  lirePlanActif,
+  lireReglages,
+} from "@/lib/donnees";
+import {
+  ingredientsDuPlan,
+  nettoyerRepas,
+  remplacerCoursesDuPlan,
+} from "@/lib/plan";
+import { SYSTEME_REMPLACEMENT, messageRemplacement } from "@/lib/prompts";
+import { routeClaude } from "@/lib/route-claude";
+import { entreeRemplacement, sortieRemplacement } from "@/lib/schemas";
 
 /** « Proposer autre chose » : remplace un repas du plan et ajuste la liste de courses. */
 export const POST = routeClaude({
@@ -17,13 +26,13 @@ export const POST = routeClaude({
       lireReglages(supabase),
       lireInventaire(supabase),
       lireCourses(supabase),
-    ])
-    const jour = plan?.contenu.jours.find((j) => j.date === donnees.date)
-    const aRemplacer = jour?.repas.find((r) => r.moment === donnees.moment)
+    ]);
+    const jour = plan?.contenu.jours.find((j) => j.date === donnees.date);
+    const aRemplacer = jour?.repas.find((r) => r.moment === donnees.moment);
     if (!plan || !jour || !aRemplacer) {
-      throw new ErreurClaude(404, "Ce repas ne fait plus partie du plan.")
+      throw new ErreurClaude(404, "Ce repas ne fait plus partie du plan.");
     }
-    const enStock = inventaire.filter((produit) => produit.en_stock)
+    const enStock = inventaire.filter((produit) => produit.en_stock);
 
     const sortie = await demanderAClaude({
       schema: sortieRemplacement,
@@ -38,20 +47,32 @@ export const POST = routeClaude({
         inventaire: enStock,
       }),
       maxTokens: 6_000,
-    })
+    });
 
-    const nouveau = nettoyerRepas({ ...sortie.repas, moment: donnees.moment })
+    const { titre, kcal, proteines_g, etapes } = sortie.repas;
+    const nouveau = nettoyerRepas({
+      moment: donnees.moment,
+      titre,
+      description: "",
+      kcal,
+      proteines_g,
+      ingredients: sortie.repas.ingredients.map(({ nom, quantite }) => ({
+        nom,
+        quantite,
+      })),
+      etapes,
+    });
     const jours = plan.contenu.jours.map((j) =>
       j.date === donnees.date
         ? { ...j, repas: j.repas.map((r) => (r === aRemplacer ? nouveau : r)) }
-        : j
-    )
+        : j,
+    );
 
     const { error } = await supabase
       .from("plans_repas")
       .update({ contenu: { jours } })
-      .eq("id", plan.id)
-    if (error) throw new Error(error.message)
+      .eq("id", plan.id);
+    if (error) throw new Error(error.message);
 
     await remplacerCoursesDuPlan({
       supabase,
@@ -60,10 +81,13 @@ export const POST = routeClaude({
       jours,
       enStock,
       // Rayons déjà connus pour le reste du plan, plus ceux du nouveau repas.
-      suggestions: [...courses.filter((a) => a.source === "plan"), ...sortie.courses],
-    })
+      suggestions: [
+        ...courses.filter((a) => a.source === "plan"),
+        ...rayonsDesRecettes([sortie.repas]),
+      ],
+    });
 
-    revalidatePath("/repas/courses")
-    return { ok: true }
+    revalidatePath("/repas/courses");
+    return { ok: true };
   },
-})
+});

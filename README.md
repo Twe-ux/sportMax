@@ -101,18 +101,21 @@ La clé n'est lue que dans `lib/claude.ts` (module `server-only`).
 | `POST /api/repas/estimer` | Estime calories et macros d'un repas décrit en une phrase |
 | `POST /api/repas/idee` | Trois idées de repas selon le reste du jour et l'inventaire |
 | `POST /api/inventaire/analyser` | Découpe une phrase en produits, avec emplacement proposé |
-| `POST /api/repas/plan` | Plan de repas sur 3, 5 ou 7 jours et liste de courses (60 s max) |
+| `POST /api/repas/plan` | Carte de recettes pour 3, 5 ou 7 jours, composée en plan, et liste de courses (60 s max) |
 | `POST /api/repas/plan/remplacer` | Remplace un repas du plan (« Proposer autre chose ») |
 
 Règles communes (`lib/route-claude.ts`) : session vérifiée (401), entrée validée avec zod (400),
 60 appels par jour au plus, comptés dans `appels_claude` (429), sortie structurée revalidée,
 délai de 20 s (504), réponses jamais mises en cache. En cas d'échec, l'écran propose la saisie
 à la main. La liste de courses est recalculée par le serveur (`lib/courses.ts`) : le modèle ne
-fournit que le rayon et la quantité proposés.
+fournit que le rayon de chaque ingrédient.
 
-Variété du plan : la consigne demande un plat différent à chaque déjeuner et dîner. Le serveur
-mesure la part de plats distincts (`lib/variete.ts`) ; en dessous de 75 %, il redemande une fois
-un plan en nommant les plats répétés, puis garde la proposition la plus variée.
+Variété du plan : Claude ne construit pas les journées. Il fournit une carte de recettes toutes
+différentes (deux plats par jour, plus des petits-déjeuners et collations en rotation), avec
+ingrédients, rayon et étapes de préparation ; le serveur retire les doublons et répartit la
+carte sur les jours (`lib/carte.ts`). Deux journées ne peuvent donc pas être la copie l'une de
+l'autre. Si la carte reçue est trop courte, le serveur demande les plats manquants ; les plats
+du plan précédent sont transmis pour ne pas être reproposés.
 
 ## Scripts
 
