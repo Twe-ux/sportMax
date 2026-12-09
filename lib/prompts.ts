@@ -71,7 +71,9 @@ export const SYSTEME_PLAN = `Tu prépares un plan de repas sur plusieurs jours p
 - Pour chaque date demandée : quatre repas, un par moment (petit_dejeuner, dejeuner, collation, diner).
 - Total de chaque journée à 100 kcal près de l'objectif calorique, protéines au moins égales à l'objectif.
 - Plats simples, ingrédients de supermarché français, 20 minutes de préparation au plus.
-- Utilise d'abord les produits en stock et réutilise les mêmes ingrédients sur plusieurs repas, pour limiter la liste de courses et le gaspillage.
+- Varie les repas d'un jour à l'autre : personne ne tient un plan où chaque journée est la copie de la précédente. Chaque déjeuner et chaque dîner du plan est un plat différent, avec un titre différent. Alterne les sources de protéines (volaille, poisson, œufs, bœuf ou porc maigre, légumineuses, produits laitiers) et les accompagnements : la même protéine principale revient au plus deux fois dans les déjeuners et dîners du plan.
+- Le petit-déjeuner et la collation peuvent revenir, mais prévois au moins deux versions de chacun sur le plan, trois à partir de cinq jours.
+- Utilise d'abord les produits en stock. Pour limiter la liste de courses et le gaspillage, réutilise les mêmes ingrédients de base dans des plats différents (le riz d'un déjeuner peut resservir dans un autre plat deux jours plus tard), sans jamais répéter le plat lui-même.
 - Pour un ingrédient présent dans l'inventaire, reprends exactement le nom de l'inventaire.
 - « titre » : court. « description » : une phrase. « quantite » : en grammes ou en unités, pour une personne.
 - « courses » : uniquement ce qui manque à l'inventaire, quantités cumulées sur tout le plan, avec le rayon parmi : fruits et légumes, frais, épicerie, surgelés, autre.
@@ -82,17 +84,23 @@ export function messagePlan(options: {
   dates: readonly string[]
   reglages: Pick<Reglages, "objectif_kcal" | "objectif_proteines_g">
   inventaire: readonly Produit[]
+  /** Plats répétés dans une première proposition, à ne pas reproduire. */
+  platsARenouveler?: readonly string[]
 }): string {
-  const { dates, reglages, inventaire } = options
-  return `Dates du plan : ${dates.join(", ")}
+  const { dates, reglages, inventaire, platsARenouveler = [] } = options
+  const rappel =
+    platsARenouveler.length > 0
+      ? `\nUne première proposition répétait ces plats sur plusieurs jours : ${platsARenouveler.join(" ; ")}. Refais le plan en entier avec un plat différent à chaque déjeuner et à chaque dîner.`
+      : ""
+  return `Dates du plan : ${dates.join(", ")} (${dates.length} jours, donc ${dates.length * 2} déjeuners et dîners tous différents)
 Objectifs par jour : ${reglages.objectif_kcal} kcal, ${reglages.objectif_proteines_g} g de protéines
 <inventaire>
 ${listeInventaire(inventaire)}
-</inventaire>`
+</inventaire>${rappel}`
 }
 
 export const SYSTEME_REMPLACEMENT = `Tu remplaces un repas dans un plan de repas déjà établi.
-- Propose un seul repas, différent de celui à remplacer, pour le même moment de la journée.
+- Propose un seul repas pour le même moment de la journée, différent de celui à remplacer et de tous les plats listés dans <plats_deja_au_plan>.
 - Garde des calories et des protéines proches du repas remplacé, pour que la journée reste à 100 kcal près de l'objectif, protéines au moins égales à l'objectif.
 - Plat simple, ingrédients de supermarché français, 20 minutes de préparation au plus.
 - Utilise d'abord les produits en stock et les ingrédients déjà prévus dans le reste du plan. Pour un ingrédient présent dans l'inventaire, reprends exactement le nom de l'inventaire.
@@ -105,10 +113,19 @@ export function messageRemplacement(options: {
   aRemplacer: { titre: string; kcal: number; proteines_g: number }
   autresRepasDuJour: readonly { titre: string; kcal: number; proteines_g: number }[]
   ingredientsDuPlan: readonly string[]
+  titresDuPlan: readonly string[]
   reglages: Pick<Reglages, "objectif_kcal" | "objectif_proteines_g">
   inventaire: readonly Produit[]
 }): string {
-  const { moment, aRemplacer, autresRepasDuJour, ingredientsDuPlan, reglages, inventaire } = options
+  const {
+    moment,
+    aRemplacer,
+    autresRepasDuJour,
+    ingredientsDuPlan,
+    titresDuPlan,
+    reglages,
+    inventaire,
+  } = options
   const autres = autresRepasDuJour
     .map((r) => `- ${r.titre} (${r.kcal} kcal, ${r.proteines_g} g de protéines)`)
     .join("\n")
@@ -118,6 +135,9 @@ Objectifs par jour : ${reglages.objectif_kcal} kcal, ${reglages.objectif_protein
 <autres_repas_du_jour>
 ${autres || "(aucun)"}
 </autres_repas_du_jour>
+<plats_deja_au_plan>
+${titresDuPlan.join(" ; ") || "(aucun)"}
+</plats_deja_au_plan>
 <ingredients_deja_prevus>
 ${ingredientsDuPlan.join(", ") || "(aucun)"}
 </ingredients_deja_prevus>

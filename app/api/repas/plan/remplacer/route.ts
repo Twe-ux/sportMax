@@ -5,6 +5,7 @@ import { ingredientsDuPlan, nettoyerRepas, remplacerCoursesDuPlan } from "@/lib/
 import { SYSTEME_REMPLACEMENT, messageRemplacement } from "@/lib/prompts"
 import { routeClaude } from "@/lib/route-claude"
 import { entreeRemplacement, sortieRemplacement } from "@/lib/schemas"
+import { titresDuPlan } from "@/lib/variete"
 
 /** « Proposer autre chose » : remplace un repas du plan et ajuste la liste de courses. */
 export const POST = routeClaude({
@@ -32,6 +33,7 @@ export const POST = routeClaude({
         aRemplacer,
         autresRepasDuJour: jour.repas.filter((r) => r !== aRemplacer),
         ingredientsDuPlan: ingredientsDuPlan(plan.contenu.jours),
+        titresDuPlan: titresDuPlan(plan.contenu.jours),
         reglages,
         inventaire: enStock,
       }),

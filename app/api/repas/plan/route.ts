@@ -6,9 +6,13 @@ import { nettoyerJour, remplacerCoursesDuPlan } from "@/lib/plan"
 import { SYSTEME_PLAN, messagePlan } from "@/lib/prompts"
 import { routeClaude } from "@/lib/route-claude"
 import { entreePlan, sortiePlan } from "@/lib/schemas"
+import { platsRepetes, VARIETE_MINIMALE, varieteDesPlats } from "@/lib/variete"
 
 // Le plan demande plus de temps que les autres routes : 60 s au plus.
 export const maxDuration = 60
+const DELAI_MS = 57_000
+/** En dessous, une seconde demande n'aurait pas le temps d'aboutir. */
+const DELAI_SECONDE_DEMANDE_MS = 20_000
 
 /**
  * « Préparer mes courses » : plan de repas sur 3, 5 ou 7 jours à partir de
@@ -28,16 +32,37 @@ export const POST = routeClaude({
     ])
     const enStock = inventaire.filter((produit) => produit.en_stock)
 
-    const sortie = await demanderAClaude({
-      schema: sortiePlan,
-      systeme: SYSTEME_PLAN,
-      message: messagePlan({ dates, reglages, inventaire: enStock }),
-      delaiMs: 57_000,
-      maxTokens: 24_000,
-    })
+    const debut = Date.now()
+    const demander = async (platsARenouveler: readonly string[], delaiMs: number) => {
+      const sortie = await demanderAClaude({
+        schema: sortiePlan,
+        systeme: SYSTEME_PLAN,
+        message: messagePlan({ dates, reglages, inventaire: enStock, platsARenouveler }),
+        delaiMs,
+        maxTokens: 24_000,
+      })
+      // Les dates viennent du serveur, pas du modèle : jour 1 = demain.
+      const jours = dates.map((date, i) => nettoyerJour(date, sortie.jours[i]?.repas ?? []))
+      return { jours, courses: sortie.courses, variete: varieteDesPlats(jours) }
+    }
 
-    // Les dates viennent du serveur, pas du modèle : jour 1 = demain.
-    const jours = dates.map((date, i) => nettoyerJour(date, sortie.jours[i]?.repas ?? []))
+    let proposition = await demander([], DELAI_MS)
+    // Un plan qui recopie la même journée ne sert à rien : s'il reste assez de
+    // temps, on en redemande un en nommant les plats répétés, et on garde le
+    // plus varié des deux.
+    const reste = DELAI_MS - (Date.now() - debut)
+    if (proposition.variete < VARIETE_MINIMALE && reste >= DELAI_SECONDE_DEMANDE_MS) {
+      try {
+        const seconde = await demander(platsRepetes(proposition.jours), reste)
+        const complete = seconde.jours.every((jour) => jour.repas.length > 0)
+        if (complete && seconde.variete > proposition.variete) proposition = seconde
+      } catch (erreur) {
+        if (!(erreur instanceof ErreurClaude)) throw erreur
+        // La première proposition reste utilisable.
+      }
+    }
+
+    const { jours } = proposition
     if (jours.some((jour) => jour.repas.length === 0)) {
       throw new ErreurClaude(502, "Le plan reçu est incomplet. Réessaie.")
     }
@@ -64,7 +89,7 @@ export const POST = routeClaude({
       planId: plan.id,
       jours,
       enStock,
-      suggestions: sortie.courses,
+      suggestions: proposition.courses,
     })
 
     revalidatePath("/repas/courses")
