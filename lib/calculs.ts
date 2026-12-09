@@ -122,3 +122,32 @@ export function dernieresCharges(
   }
   return resultat
 }
+
+export interface PointCharge {
+  date: DateISO
+  charge_kg: number
+}
+
+/** Historique des charges par exercice, de la plus ancienne à la plus récente. */
+export function historiqueCharges(
+  charges: readonly ChargeConnue[]
+): Record<string, PointCharge[]> {
+  const resultat: Record<string, PointCharge[]> = {}
+  for (const { exercice_id, date, charge_kg } of charges) {
+    ;(resultat[exercice_id] ??= []).push({ date, charge_kg })
+  }
+  for (const points of Object.values(resultat)) {
+    points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  }
+  return resultat
+}
+
+/** Écart entre la première et la dernière charge notée ; `null` sans historique. */
+export function progressionCharge(
+  points: readonly PointCharge[]
+): { depart: PointCharge; actuelle: PointCharge; ecart: number } | null {
+  if (points.length === 0) return null
+  const depart = points[0]
+  const actuelle = points[points.length - 1]
+  return { depart, actuelle, ecart: actuelle.charge_kg - depart.charge_kg }
+}

@@ -64,7 +64,9 @@ pnpm dev
    (Authentication > Sessions). La session se renouvelle alors toute seule.
 
 À la première connexion, l'app crée la ligne `reglages` (cibles et objectifs par défaut) et la
-mesure initiale du 7 décembre 2026 (73,4 kg). Les cibles se modifient dans la table `reglages`.
+mesure initiale du 7 décembre 2026 (73,4 kg). Les cibles et objectifs se modifient ensuite dans
+l'app : bouton du profil en haut à droite, puis « Mes objectifs ». La déconnexion et l'aide à
+l'installation sur iPhone sont dans ce même menu.
 
 ### Pourquoi un code en plus du lien
 
@@ -107,6 +109,10 @@ Règles communes (`lib/route-claude.ts`) : session vérifiée (401), entrée val
 délai de 20 s (504), réponses jamais mises en cache. En cas d'échec, l'écran propose la saisie
 à la main. La liste de courses est recalculée par le serveur (`lib/courses.ts`) : le modèle ne
 fournit que le rayon et la quantité proposés.
+
+Variété du plan : la consigne demande un plat différent à chaque déjeuner et dîner. Le serveur
+mesure la part de plats distincts (`lib/variete.ts`) ; en dessous de 75 %, il redemande une fois
+un plan en nommant les plats répétés, puis garde la proposition la plus variée.
 
 ## Scripts
 
@@ -152,7 +158,15 @@ Principes :
 
 - Lectures dans des Server Components (derrière `<Suspense>`), écritures par Server Actions.
 - « Aujourd'hui » est toujours calculé en Europe/Paris (`lib/dates.ts`).
-- Le programme d'entraînement est statique (`lib/programme.ts`).
+- Le programme d'entraînement est statique (`lib/programme.ts`) : exercices, séries et consignes
+  d'exécution. Chaque exercice a une animation en traits (`lib/animations.ts`) : deux poses,
+  entre lesquelles coudes et genoux sont recalculés. Pour ajouter un exercice, lui donner un `id`
+  dans le programme et une entrée du même `id` dans `ANIMATIONS` (un test vérifie l'accord).
+- Une charge est enregistrée quand elle change, à la fin de la séance. L'écran Séances affiche
+  son évolution pour l'exercice sélectionné.
+- Thème sombre unique, défini dans `app/globals.css`. Une couleur par domaine : `--mesures`
+  (bleu), `--seances` (vert citron), `--nutrition` (corail). Peu de cartes : les sections sont
+  posées sur le fond et séparées par un filet (`components/section.tsx`, `Card plate`).
 - Le service worker ne met en cache ni page de l'app, ni réponse `/api` : seulement la page hors
   ligne et les fichiers statiques. Hors ligne, un bandeau s'affiche et les boutons
   d'enregistrement sont désactivés ; la saisie en cours reste à l'écran.

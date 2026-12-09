@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
 import {
   dernieresCharges,
+  historiqueCharges,
   kcalPourProteines,
   prochaineSeance,
   progression,
+  progressionCharge,
   resteDuJour,
   seancePrevue,
   seancesDeLaSemaine,
@@ -143,5 +145,34 @@ describe("case de séance et charges", () => {
       { exercice_id: "developpe-couche", date: "2026-12-07", charge_kg: 50 },
     ])
     expect(charges).toEqual({ "squat-barre": 62.5, "developpe-couche": 50 })
+  })
+})
+
+describe("historique des charges", () => {
+  const charges = [
+    { exercice_id: "squat-barre", date: "2026-12-01", charge_kg: 60 },
+    { exercice_id: "developpe-couche", date: "2026-11-10", charge_kg: 50 },
+    { exercice_id: "squat-barre", date: "2026-11-03", charge_kg: 50 },
+    { exercice_id: "squat-barre", date: "2026-11-17", charge_kg: 55 },
+  ]
+
+  it("regroupe par exercice, dans l'ordre des dates", () => {
+    const historique = historiqueCharges(charges)
+    expect(historique["squat-barre"].map((p) => p.charge_kg)).toEqual([50, 55, 60])
+    expect(historique["developpe-couche"]).toEqual([{ date: "2026-11-10", charge_kg: 50 }])
+    expect(historique["rowing-barre"]).toBeUndefined()
+  })
+
+  it("mesure l'écart entre la première et la dernière charge", () => {
+    const { depart, actuelle, ecart } = progressionCharge(
+      historiqueCharges(charges)["squat-barre"]
+    )!
+    expect(depart.date).toBe("2026-11-03")
+    expect(actuelle.charge_kg).toBe(60)
+    expect(ecart).toBe(10)
+  })
+
+  it("n'a pas de progression sans charge notée", () => {
+    expect(progressionCharge([])).toBeNull()
   })
 })

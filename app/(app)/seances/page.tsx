@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { EnTete } from "@/components/en-tete"
 import { VueSeance } from "@/components/seances/vue-seance"
 import { SquelettePage } from "@/components/squelette"
-import { dernieresCharges, prochaineSeance } from "@/lib/calculs"
+import { dernieresCharges, historiqueCharges, prochaineSeance } from "@/lib/calculs"
 import { aujourdhuiParis, formatDateLongue } from "@/lib/dates"
 import { lireCharges, lireSeancesSemaine } from "@/lib/donnees"
 import { exigerSession } from "@/lib/session"
@@ -16,7 +16,7 @@ export default function Page() {
       fallback={
         <>
           <EnTete titre="Séance" surtitre={" "} />
-          <SquelettePage blocs={[44, 360, 84, 52]} />
+          <SquelettePage blocs={[44, 124, 96, 300, 52]} />
         </>
       }
     >
@@ -33,14 +33,15 @@ async function Contenu() {
     lireCharges(supabase),
   ])
   const faiteAujourdhui = seances.find((seance) => seance.date === aujourdhui)?.type ?? null
+  const connues = charges.map((c) => ({ ...c, charge_kg: Number(c.charge_kg) }))
 
   return (
     <VueSeance
+      aujourdhui={aujourdhui}
       dateLongue={formatDateLongue(aujourdhui)}
       typeInitial={faiteAujourdhui ?? prochaineSeance(seances, aujourdhui)}
-      charges={dernieresCharges(
-        charges.map((c) => ({ ...c, charge_kg: Number(c.charge_kg) }))
-      )}
+      charges={dernieresCharges(connues)}
+      historique={historiqueCharges(connues)}
       faiteAujourdhui={faiteAujourdhui}
     />
   )
