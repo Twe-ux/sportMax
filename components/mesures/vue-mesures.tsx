@@ -4,7 +4,8 @@ import { useState } from "react"
 import { CourbeMesure } from "@/components/mesures/courbe-mesure"
 import { FormulaireMesure } from "@/components/mesures/formulaire-mesure"
 import { HistoriqueMesures } from "@/components/mesures/historique-mesures"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Etiquette } from "@/components/section"
+import { Card, CardHeader } from "@/components/ui/card"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   METRIQUES,
@@ -45,9 +46,9 @@ export function VueMesures({ mesures, reglages, aujourdhui }: Props) {
         ))}
       </ToggleGroup>
 
-      <Card>
+      <Card plate>
         <CardHeader>
-          <CardTitle className="first-letter:uppercase">{actuelle.nom}</CardTitle>
+          <Etiquette titre domaine="mesures">{actuelle.nom}</Etiquette>
           <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
             <span aria-hidden="true" className="size-3 rounded-[3px] bg-positive/25" />
             cible {formatCible(cible, actuelle.unite)}

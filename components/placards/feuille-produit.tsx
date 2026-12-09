@@ -138,7 +138,7 @@ function Formulaire({ produit, fermer }: { produit: Produit; fermer: () => void 
           <AlertDialogFooter>
             <AlertDialogCancel disabled={enCours}>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              variant="ink"
+              variant="danger"
               disabled={enCours}
               onClick={(e) => {
                 e.preventDefault()

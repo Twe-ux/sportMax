@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // En bas à gauche, l'indicateur de dev recouvre la barre d'onglets.
-  devIndicators: { position: "top-right" },
+  devIndicators: { position: "top-left" },
   turbopack: {
     rules: {
       "*.css": {

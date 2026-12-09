@@ -7,7 +7,7 @@ import { Toggle as TogglePrimitive } from "radix-ui"
 
 // Sélecteurs de la maquette : la position active porte l'accent.
 const toggleVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-card px-2 text-base font-semibold whitespace-nowrap text-foreground transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent bg-muted px-2 text-base font-semibold whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
   {
     variants: {
       variant: {

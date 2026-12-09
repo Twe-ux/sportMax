@@ -11,7 +11,7 @@ export function BandeauHorsLigne() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-ink px-4 pt-[max(8px,env(safe-area-inset-top))] pb-2 text-center text-sm font-medium text-ink-foreground"
+      className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-foreground px-4 pt-[max(8px,env(safe-area-inset-top))] pb-2 text-center text-sm font-medium text-background"
     >
       <WifiOffIcon aria-hidden="true" className="size-4 shrink-0" />
       {MESSAGE_HORS_LIGNE}

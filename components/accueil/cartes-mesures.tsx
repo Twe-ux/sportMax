@@ -1,8 +1,16 @@
 import Link from "next/link"
-import { Card, CardInk } from "@/components/ui/card"
+import { Etiquette, Section } from "@/components/section"
 import { formatDateCourte } from "@/lib/dates"
 import { formatNombre, formatSouple } from "@/lib/format"
-import { cibleDe, dansLaCible, derniereValeur, formatCible, metrique } from "@/lib/mesures"
+import {
+  cibleDe,
+  dansLaCible,
+  derniereValeur,
+  formatCible,
+  metrique,
+  serie,
+  type Point,
+} from "@/lib/mesures"
 import type { Mesure, Reglages } from "@/lib/types"
 
 interface Props {
@@ -16,33 +24,88 @@ function mention(date: string, aujourdhui: string): string | null {
   return date === aujourdhui ? null : `le ${formatDateCourte(date)}`
 }
 
+/** Écart à la cible, en clair : « encore 1,4 kg », « dans la cible ». */
+function ecart(valeur: number, cible: { min: number; max: number }): string {
+  if (dansLaCible(valeur, cible)) return "dans la cible"
+  if (valeur > cible.max) return `encore ${formatSouple(valeur - cible.max)} kg`
+  return `${formatSouple(cible.min - valeur)} kg sous la cible`
+}
+
+const LARGEUR = 132
+const HAUTEUR = 52
+
+/** Tendance des dernières pesées, sans axes : le détail est dans l'onglet Mesures. */
+function Tendance({ points }: { points: Point[] }) {
+  const derniers = points.slice(-12)
+  if (derniers.length < 2) return null
+  const valeurs = derniers.map((p) => p.valeur)
+  const min = Math.min(...valeurs)
+  const etendue = Math.max(...valeurs) - min || 1
+  const coordonnees = derniers.map((p, i) => {
+    const x = 4 + (i / (derniers.length - 1)) * (LARGEUR - 8)
+    const y = 6 + (1 - (p.valeur - min) / etendue) * (HAUTEUR - 12)
+    return [x, y] as const
+  })
+  const [dernierX, dernierY] = coordonnees[coordonnees.length - 1]
+  return (
+    <svg
+      aria-hidden="true"
+      width={LARGEUR}
+      height={HAUTEUR}
+      viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
+      fill="none"
+      className="shrink-0"
+    >
+      <polyline
+        points={coordonnees.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}
+        stroke="var(--mesures)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={dernierX} cy={dernierY} r="4" fill="var(--mesures)" />
+    </svg>
+  )
+}
+
 export function CartePoids({ mesures, reglages, aujourdhui }: Props) {
   const poids = derniereValeur(mesures, "poids_kg")
   const cible = cibleDe("poids", reglages)
   const date = poids ? mention(poids.date, aujourdhui) : null
+  const atteinte = poids ? dansLaCible(poids.valeur, cible) : false
 
   return (
-    <CardInk className="flex-row items-end justify-between gap-4">
-      <Link href="/mesures" className="flex flex-col gap-1.5" aria-label="Poids, voir les mesures">
-        <span className="text-[13px] tracking-[0.06em] text-ink-muted uppercase">
-          Poids{date ? ` · ${date}` : ""}
-        </span>
+    <Section className="gap-2">
+      <Etiquette titre domaine="mesures">Poids{date ? ` · ${date}` : ""}</Etiquette>
+      <Link
+        href="/mesures"
+        aria-label="Poids, voir les mesures"
+        className="flex items-end justify-between gap-3"
+      >
         <span className="flex items-baseline gap-1.5">
-          <span className="chiffre text-[60px] font-bold">
+          <span className="chiffre text-[76px] leading-[0.88] font-bold">
             {poids ? formatNombre(poids.valeur, 1) : "—"}
           </span>
-          <span className="chiffre text-[24px] font-semibold text-ink-muted">kg</span>
+          <span className="chiffre text-[24px] font-semibold text-muted-foreground">kg</span>
         </span>
+        <Tendance points={serie(mesures, "poids_kg")} />
       </Link>
-      <div className="flex flex-col items-end gap-1 pb-1.5">
-        <span className="text-[13px] tracking-[0.06em] text-ink-muted uppercase">Cible</span>
-        <span className="chiffre text-[24px] font-semibold">{formatCible(cible, "kg")}</span>
-      </div>
-    </CardInk>
+      <span className="text-[15px] text-muted-foreground">
+        Cible {formatCible(cible, "kg")}
+        {poids ? (
+          <>
+            {" · "}
+            <span className={atteinte ? "font-medium text-positive" : undefined}>
+              {ecart(poids.valeur, cible)}
+            </span>
+          </>
+        ) : null}
+      </span>
+    </Section>
   )
 }
 
-function Tuile({ id, mesures, reglages, aujourdhui }: Props & { id: "taille" | "mg" }) {
+function Valeur({ id, mesures, reglages, aujourdhui }: Props & { id: "taille" | "mg" }) {
   const m = metrique(id)
   const derniere = derniereValeur(mesures, m.champ)
   const cible = cibleDe(id, reglages)
@@ -50,28 +113,27 @@ function Tuile({ id, mesures, reglages, aujourdhui }: Props & { id: "taille" | "
   const date = derniere ? mention(derniere.date, aujourdhui) : null
 
   return (
-    <Card className="gap-1.5">
-      <span className="etiquette">{id === "taille" ? "Tour de taille" : "Masse grasse"}</span>
-      <span className="flex items-baseline gap-1">
-        <span className="chiffre text-[32px] font-bold">
-          {derniere ? formatSouple(derniere.valeur) : "—"}
-        </span>
-        <span className="chiffre text-[16px] font-semibold text-muted-foreground">{m.unite}</span>
+    <Link href="/mesures" className="flex flex-col gap-0.5">
+      <span className="text-[13px] text-muted-foreground">
+        {id === "taille" ? "Tour de taille" : "Masse grasse"}
+      </span>
+      <span className="chiffre text-[26px] leading-[1.1] font-semibold">
+        {derniere ? `${formatSouple(derniere.valeur)} ${m.unite}` : "—"}
       </span>
       <span className={atteinte ? "text-[13px] font-medium text-positive" : "text-[13px] text-muted-foreground"}>
-        {atteinte ? "Dans la cible " : "Cible "}
+        {atteinte ? "dans la cible " : "cible "}
         {formatCible(cible, m.unite)}
         {date ? ` · ${date}` : ""}
       </span>
-    </Card>
+    </Link>
   )
 }
 
 export function TuilesMesures(props: Props) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <Tuile id="taille" {...props} />
-      <Tuile id="mg" {...props} />
+    <div className="grid grid-cols-2 gap-4">
+      <Valeur id="taille" {...props} />
+      <Valeur id="mg" {...props} />
     </div>
   )
 }

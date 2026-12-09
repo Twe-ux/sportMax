@@ -4,7 +4,7 @@ import { useOptimistic, useTransition } from "react"
 import { toast } from "sonner"
 import { definirSeance } from "@/app/actions/seances"
 import { useHorsLigne } from "@/components/hors-ligne"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Etiquette, Section } from "@/components/section"
 import { seancePrevue, typeSuivant } from "@/lib/calculs"
 import { INITIALES_JOURS, NOMS_JOURS, numeroDuJour } from "@/lib/dates"
 import type { TypeSeance } from "@/lib/programme"
@@ -44,20 +44,22 @@ export function SemaineSeances({ semaine, seances, aujourdhui, objectif }: Props
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Séances de la semaine</CardTitle>
+    <Section>
+      <div className="flex items-baseline justify-between gap-3">
+        <Etiquette titre domaine="seances">Séances</Etiquette>
         <span
-          className={cn(
-            "chiffre text-[22px] font-semibold",
-            faites >= objectif ? "text-positive" : "text-foreground"
-          )}
-          aria-label={`${faites} séances faites sur ${objectif}`}
+          className="text-[15px] text-muted-foreground"
+          aria-label={`${faites} séances faites sur ${objectif} cette semaine`}
         >
-          {faites} / {objectif}
+          <strong
+            className={cn("font-semibold", faites >= objectif ? "text-positive" : "text-foreground")}
+          >
+            {faites} / {objectif}
+          </strong>{" "}
+          cette semaine
         </span>
-      </CardHeader>
-      <div className="grid grid-cols-7 gap-1.5">
+      </div>
+      <div className="grid grid-cols-7 justify-items-center gap-1">
         {semaine.map((date, indice) => {
           const faite = parDate.get(date) ?? null
           const prevue = seancePrevue(date)
@@ -77,34 +79,32 @@ export function SemaineSeances({ semaine, seances, aujourdhui, objectif }: Props
               aria-label={`${jour}, ${etat}`}
               aria-current={estAujourdhui ? "date" : undefined}
               onClick={() => appuyer(date)}
-              className={cn(
-                "flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-card outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default",
-                estAujourdhui && "border-2 border-primary",
-                faite && "border-primary bg-primary text-primary-foreground",
-                estAujourdhui && faite && "ring-2 ring-primary ring-offset-2 ring-offset-card"
-              )}
+              className="group flex flex-col items-center gap-1.5 rounded-xl outline-none disabled:cursor-default"
             >
               <span
                 className={cn(
                   "text-xs",
-                  faite ? "text-primary-foreground/80" : "text-muted-foreground"
+                  estAujourdhui ? "font-semibold text-foreground" : "text-muted-foreground"
                 )}
               >
                 {INITIALES_JOURS[indice]} {numeroDuJour(date)}
               </span>
               <span
                 className={cn(
-                  "chiffre text-[20px] font-bold",
-                  !faite && estAujourdhui && "text-primary",
-                  !faite && !estAujourdhui && "text-muted-foreground/70"
+                  "chiffre flex size-11 items-center justify-center rounded-full text-[20px] font-bold group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50",
+                  faite
+                    ? "bg-seances text-primary-foreground"
+                    : estAujourdhui
+                      ? "border-2 border-seances text-seances"
+                      : "bg-muted text-muted-foreground"
                 )}
               >
-                {faite ?? prevue ?? "·"}
+                {faite ?? prevue ?? ""}
               </span>
             </button>
           )
         })}
       </div>
-    </Card>
+    </Section>
   )
 }

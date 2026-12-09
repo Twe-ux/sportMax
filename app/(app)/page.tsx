@@ -2,9 +2,9 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { CarteNutrition } from "@/components/accueil/carte-nutrition"
 import { CartePoids, TuilesMesures } from "@/components/accueil/cartes-mesures"
-import { Deconnexion } from "@/components/accueil/deconnexion"
 import { SemaineSeances } from "@/components/accueil/semaine-seances"
 import { EnTete } from "@/components/en-tete"
+import { Filet } from "@/components/section"
 import { SquelettePage } from "@/components/squelette"
 import { buttonVariants } from "@/components/ui/button"
 import { prochaineSeance, totauxDuJour } from "@/lib/calculs"
@@ -23,7 +23,7 @@ export default function Page() {
       fallback={
         <>
           <EnTete titre="Aujourd'hui" surtitre={" "} />
-          <SquelettePage blocs={[124, 104, 132, 150, 52]} />
+          <SquelettePage blocs={[112, 64, 92, 150, 52]} />
         </>
       }
     >
@@ -58,23 +58,24 @@ async function Contenu() {
       <EnTete titre="Aujourd'hui" surtitre={formatDateLongue(aujourdhui)} />
       <CartePoids {...mesuresProps} />
       <TuilesMesures {...mesuresProps} />
+      <Filet />
       <SemaineSeances
         semaine={semaineDe(aujourdhui)}
         seances={seances}
         aujourdhui={aujourdhui}
         objectif={reglages.seances_par_semaine}
       />
+      <Filet />
       <CarteNutrition
         totaux={{ kcal: totaux.kcal, proteines_g: totaux.proteines_g }}
         objectifKcal={reglages.objectif_kcal}
         objectifProteines={reglages.objectif_proteines_g}
       />
       {seanceDuJourNotee ? null : (
-        <Link href="/seances" className={buttonVariants({ size: "lg" })}>
+        <Link href="/seances" className={buttonVariants({ size: "lg", className: "mt-1" })}>
           Démarrer la séance {prochaine}
         </Link>
       )}
-      <Deconnexion />
     </>
   )
 }

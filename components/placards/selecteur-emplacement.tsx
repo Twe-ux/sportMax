@@ -14,7 +14,7 @@ export function SelecteurEmplacement({ value, onChange, className, ...props }: P
       value={value}
       onChange={(e) => onChange(e.target.value as Emplacement)}
       className={cn(
-        "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30",
+        "min-h-11 w-full min-w-0 rounded-full border border-transparent bg-muted px-4 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30",
         className
       )}
       {...props}

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 
 /**
- * Client Supabase et identifiant de l'utilisateur pour la requête en cours.
+ * Client Supabase, identifiant et adresse de l'utilisateur pour la requête en cours.
  * Le jeton est vérifié (getClaims), jamais lu tel quel depuis le cookie.
  * Renvoie `null` sans session valide.
  */
@@ -17,7 +17,8 @@ export const lireSession = cache(async () => {
   const { data } = await supabase.auth.getClaims()
   const userId = data?.claims?.sub
   if (!userId) return null
-  return { supabase, userId }
+  const email = typeof data.claims.email === "string" ? data.claims.email : null
+  return { supabase, userId, email }
 })
 
 /** Pour les pages : redirige vers /connexion sans session. */

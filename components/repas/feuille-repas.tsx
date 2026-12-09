@@ -329,7 +329,7 @@ function Formulaire({
               <select
                 value={moment}
                 onChange={(e) => setMoment(e.target.value as Moment)}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+                className="min-h-11 w-full rounded-full border border-transparent bg-muted px-4 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
               >
                 {MOMENTS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -383,7 +383,7 @@ function Formulaire({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={enCours}>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              variant="ink"
+              variant="danger"
               disabled={enCours}
               onClick={(e) => {
                 e.preventDefault()

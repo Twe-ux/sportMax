@@ -23,8 +23,8 @@ export function SousNavigation() {
             href={position.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center justify-center rounded-md border border-border bg-card text-base font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              active && "border-primary bg-primary text-primary-foreground"
+              "flex min-h-11 items-center justify-center rounded-full bg-muted text-base font-semibold text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              active && "bg-primary text-primary-foreground"
             )}
           >
             {position.label}

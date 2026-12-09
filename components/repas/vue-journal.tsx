@@ -25,19 +25,19 @@ export function VueJournal({ repas }: { repas: Repas[] }) {
 
   return (
     <>
-      <Card className="gap-0 py-1">
+      <Card plate className="gap-0 border-t border-border py-0">
         {MOMENTS.map((moment) => {
           const lignes = repas.filter((r) => r.moment === moment.id)
           return (
             <section
               key={moment.id}
               aria-label={moment.label}
-              className="flex flex-col border-b border-border py-1 last:border-b-0"
+              className="flex flex-col border-b border-border py-1"
             >
               <div className="flex min-h-[52px] items-center justify-between gap-3">
                 <h2 className="text-[17px] font-semibold">{moment.label}</h2>
                 <Button
-                  variant="accent"
+                  variant="nutrition"
                   aria-label={`Ajouter un repas : ${moment.label}`}
                   onClick={() => ouvrir({ moment: moment.id })}
                 >

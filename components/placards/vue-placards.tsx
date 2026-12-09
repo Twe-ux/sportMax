@@ -7,7 +7,8 @@ import { useHorsLigne } from "@/components/hors-ligne"
 import { AjoutProduits } from "@/components/placards/ajout-produits"
 import { FeuilleProduit } from "@/components/placards/feuille-produit"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Etiquette } from "@/components/section"
+import { Card, CardHeader } from "@/components/ui/card"
 import { normaliserNom } from "@/lib/courses"
 import { EMPLACEMENTS, type Produit } from "@/lib/types"
 
@@ -50,9 +51,9 @@ export function VuePlacards({ produits, surLaListe }: Props) {
       {EMPLACEMENTS.map((emplacement) => {
         const lignes = enStock.filter((produit) => produit.emplacement === emplacement.id)
         return (
-          <Card key={emplacement.id} className="gap-1">
+          <Card plate key={emplacement.id} className="gap-1 border-t border-border pt-3">
             <CardHeader>
-              <CardTitle>{emplacement.label}</CardTitle>
+              <Etiquette titre domaine="nutrition">{emplacement.label}</Etiquette>
               <span className="chiffre text-[20px] font-semibold text-muted-foreground">
                 {lignes.length}
               </span>
@@ -102,7 +103,7 @@ export function VuePlacards({ produits, surLaListe }: Props) {
       })}
 
       {epuises.length > 0 ? (
-        <Card className="gap-0 py-0">
+        <Card plate className="gap-0 border-t border-border py-0">
           <details className="group">
             <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
               <span className="titre-carte">Épuisés</span>

@@ -11,7 +11,8 @@ import {
 } from "@/app/actions/courses"
 import { useHorsLigne } from "@/components/hors-ligne"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Etiquette } from "@/components/section"
+import { Card, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { RAYONS, type Article, type Rayon } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -119,9 +120,9 @@ export function ListeCourses({ articles }: { articles: Article[] }) {
   }
 
   return (
-    <Card>
+    <Card plate>
       <CardHeader>
-        <CardTitle>Liste de courses</CardTitle>
+        <Etiquette titre domaine="nutrition">Liste de courses</Etiquette>
         {affiches.length > 0 ? (
           <span
             className="chiffre text-[22px] font-semibold"
@@ -205,7 +206,7 @@ export function ListeCourses({ articles }: { articles: Article[] }) {
             value={rayon}
             onChange={(e) => setRayon(e.target.value as Rayon)}
             aria-label="Rayon de l'article"
-            className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+            className="min-h-11 w-full min-w-0 rounded-full border border-transparent bg-muted px-4 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
           >
             {RAYONS.map((r) => (
               <option key={r} value={r}>

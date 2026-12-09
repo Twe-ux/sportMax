@@ -16,7 +16,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Card, CardTitle } from "@/components/ui/card"
+import { Etiquette } from "@/components/section"
+import { Card } from "@/components/ui/card"
 import { formatDateCourte } from "@/lib/dates"
 import { METRIQUES, formatValeur } from "@/lib/mesures"
 import type { Mesure } from "@/lib/types"
@@ -51,14 +52,14 @@ export function HistoriqueMesures({ mesures }: { mesures: Mesure[] }) {
   }
 
   return (
-    <Card>
-      <CardTitle>Historique</CardTitle>
+    <Card plate>
+      <Etiquette titre domaine="mesures">Historique</Etiquette>
       {recentes.length === 0 ? (
         <p className="text-[15px] text-muted-foreground">
           Aucune mesure pour l&apos;instant. La première apparaîtra ici.
         </p>
       ) : (
-        <ul className="-my-1 flex flex-col divide-y divide-border">
+        <ul className="flex flex-col divide-y divide-border border-t border-border">
           {lignes.map((mesure) => (
             <li key={mesure.id} className="flex min-h-[52px] items-center gap-3">
               <span className="w-[92px] shrink-0 text-[15px] text-muted-foreground">
@@ -100,7 +101,7 @@ export function HistoriqueMesures({ mesures }: { mesures: Mesure[] }) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={enCours}>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              variant="ink"
+              variant="danger"
               disabled={enCours}
               onClick={(e) => {
                 e.preventDefault()

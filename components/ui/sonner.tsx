@@ -2,18 +2,20 @@
 
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
-// Thème clair uniquement (pas de thème sombre en v1).
+// Toasts sur aplat clair pour se détacher du fond sombre.
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      theme="light"
+      theme="dark"
       position="top-center"
+      offset="max(16px, calc(env(safe-area-inset-top) + 8px))"
+      mobileOffset="max(16px, calc(env(safe-area-inset-top) + 8px))"
       className="toaster group"
       style={
         {
-          "--normal-bg": "var(--ink)",
-          "--normal-text": "var(--ink-foreground)",
-          "--normal-border": "var(--ink)",
+          "--normal-bg": "var(--foreground)",
+          "--normal-text": "var(--background)",
+          "--normal-border": "var(--foreground)",
           "--border-radius": "var(--radius)",
           fontFamily: "var(--font-barlow), system-ui, sans-serif",
         } as React.CSSProperties

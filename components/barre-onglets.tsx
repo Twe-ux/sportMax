@@ -42,7 +42,7 @@ export function BarreOnglets() {
   return (
     <nav
       aria-label="Navigation"
-      className="fixed inset-x-0 bottom-0 z-30 mx-auto grid w-full max-w-[480px] grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto grid w-full max-w-[480px] grid-cols-4 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
     >
       {ONGLETS.map((onglet) => {
         const actif = estActif(chemin, onglet.href)

@@ -26,6 +26,34 @@ export const schemaMesure = z
     "Renseigne au moins une valeur."
   )
 
+const plage = (max: number, nom: string) => {
+  const borne = z
+    .number(`${nom} : un nombre est attendu.`)
+    .gt(0, `${nom} : la valeur doit être positive.`)
+    .lt(max, `${nom} : moins de ${max}.`)
+  return z
+    .object({ min: borne, max: borne })
+    .refine((p) => p.min <= p.max, `${nom} : le minimum dépasse le maximum.`)
+}
+
+const entier = (nom: string, min: number, max: number, unite = "") =>
+  z
+    .number(`${nom} : un nombre est attendu.`)
+    .int(`${nom} : un nombre entier est attendu.`)
+    .min(min, `${nom} : ${`${min} ${unite}`.trim()} au moins.`)
+    .max(max, `${nom} : ${`${max} ${unite}`.trim()} au plus.`)
+
+/** Objectifs modifiables depuis le profil (table `reglages`). */
+export const schemaObjectifs = z.object({
+  poids: plage(500, "Poids cible"),
+  taille: plage(300, "Tour de taille cible"),
+  mg: plage(100, "Masse grasse cible"),
+  objectif_kcal: entier("Calories", 800, 6000, "kcal"),
+  objectif_proteines_g: entier("Protéines", 20, 400, "g"),
+  seances_par_semaine: entier("Séances par semaine", 1, 7),
+})
+export type Objectifs = z.infer<typeof schemaObjectifs>
+
 export const schemaTypeSeance = z.enum(TYPES_SEANCE as [string, ...string[]]).transform(
   (type) => type as (typeof TYPES_SEANCE)[number]
 )

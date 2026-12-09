@@ -12,7 +12,7 @@ export function Squelette({
     <div
       aria-hidden="true"
       style={hauteur ? { height: hauteur } : undefined}
-      className={cn("animate-pulse rounded-lg border border-border bg-card", className)}
+      className={cn("animate-pulse rounded-2xl bg-card", className)}
     />
   )
 }

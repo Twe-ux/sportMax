@@ -3,10 +3,10 @@
 import { useOptimistic, useTransition } from "react"
 import { toast } from "sonner"
 import { ajoutRapideProteines } from "@/app/actions/repas"
-import { BarreProgression } from "@/components/barre-progression"
+import { Anneau } from "@/components/anneau"
 import { useHorsLigne } from "@/components/hors-ligne"
 import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Etiquette, Section } from "@/components/section"
 import { kcalPourProteines } from "@/lib/calculs"
 import { formatNombre, formatSouple } from "@/lib/format"
 
@@ -44,26 +44,46 @@ export function CarteNutrition({ totaux, objectifKcal, objectifProteines }: Prop
   }
 
   return (
-    <Card className="gap-3">
-      <div className="flex flex-col gap-2">
-        <CardHeader>
-          <CardTitle>Protéines</CardTitle>
-          <span className="chiffre text-[22px] font-semibold">
-            {formatSouple(affiches.proteines_g)} / {formatNombre(objectifProteines)} g
-          </span>
-        </CardHeader>
-        <BarreProgression
-          valeur={affiches.proteines_g}
-          objectif={objectifProteines}
-          label="Protéines du jour"
-          cible
-        />
+    <Section>
+      <Etiquette titre domaine="nutrition">Nutrition</Etiquette>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <Anneau
+            valeur={affiches.proteines_g}
+            objectif={objectifProteines}
+            label="Protéines du jour"
+            couleur={affiches.proteines_g >= objectifProteines ? "var(--positive)" : undefined}
+          />
+          <div className="flex min-w-0 flex-col">
+            <span className="text-[13px] text-muted-foreground">Protéines</span>
+            <span className="chiffre text-[28px] leading-[1.05] font-bold">
+              {formatSouple(affiches.proteines_g)} g
+            </span>
+            <span className="text-[13px] text-muted-foreground">
+              sur {formatNombre(objectifProteines)} g
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <Anneau valeur={affiches.kcal} objectif={objectifKcal} label="Calories du jour" />
+          <div className="flex min-w-0 flex-col">
+            <span className="text-[13px] text-muted-foreground">Calories</span>
+            <span className="chiffre text-[28px] leading-[1.05] font-bold">
+              {formatNombre(affiches.kcal)}
+            </span>
+            <span className="text-[13px] text-muted-foreground">
+              sur {formatNombre(objectifKcal)} kcal
+            </span>
+          </div>
+        </div>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-sm text-muted-foreground">Ajout de protéines</span>
         {AJOUTS.map((grammes) => (
           <Button
             key={grammes}
-            variant="outline"
+            variant="nutrition"
+            className="px-3 text-[15px]"
             disabled={horsLigne}
             onClick={() => appuyer(grammes)}
             aria-label={`Ajouter ${grammes} grammes de protéines`}
@@ -72,15 +92,6 @@ export function CarteNutrition({ totaux, objectifKcal, objectifProteines }: Prop
           </Button>
         ))}
       </div>
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
-        <CardHeader>
-          <CardTitle>Calories</CardTitle>
-          <span className="chiffre text-[22px] font-semibold">
-            {formatNombre(affiches.kcal)} / {formatNombre(objectifKcal)} kcal
-          </span>
-        </CardHeader>
-        <BarreProgression valeur={affiches.kcal} objectif={objectifKcal} label="Calories du jour" />
-      </div>
-    </Card>
+    </Section>
   )
 }

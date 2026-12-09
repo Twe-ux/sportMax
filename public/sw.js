@@ -7,7 +7,7 @@
 //   tout ce qui dépend de la session va toujours au réseau ;
 // - sans réseau, une navigation affiche la page hors ligne.
 
-const VERSION = "v1"
+const VERSION = "v2"
 const CACHE = `suivi-forme-${VERSION}`
 const PAGE_HORS_LIGNE = "/hors-ligne"
 const PRECACHE = ["/icons/icon-192.png", "/icons/icon-512.png"]

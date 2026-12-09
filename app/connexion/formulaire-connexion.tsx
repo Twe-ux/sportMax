@@ -7,7 +7,7 @@ import { useHorsLigne } from "@/components/hors-ligne"
 import { Button } from "@/components/ui/button"
 
 const CHAMP =
-  "min-h-[52px] w-full rounded-lg border border-ink-track bg-ink-field px-3.5 text-[17px] text-ink-foreground outline-none placeholder:text-ink-muted/70 focus-visible:border-ink-accent"
+  "min-h-[52px] w-full rounded-full border border-transparent bg-ink-field px-5 text-[17px] text-ink-foreground outline-none placeholder:text-ink-muted/70 focus-visible:border-ink-accent"
 
 export function FormulaireConnexion() {
   const lienExpire = useSearchParams().get("erreur") === "lien"

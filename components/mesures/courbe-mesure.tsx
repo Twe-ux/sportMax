@@ -22,7 +22,7 @@ interface Props {
  * dernier point est mis en avant avec sa valeur, les autres se lisent au doigt.
  */
 export function CourbeMesure({ points, cible, unite, nom }: Props) {
-  const config = { valeur: { label: nom, color: "var(--primary)" } } satisfies ChartConfig
+  const config = { valeur: { label: nom, color: "var(--mesures)" } } satisfies ChartConfig
   const { bas, haut, graduations } = echelle(
     points.map((p) => p.valeur),
     cible
@@ -82,7 +82,7 @@ export function CourbeMesure({ points, cible, unite, nom }: Props) {
             const point = active ? (payload?.[0]?.payload as Point | undefined) : undefined
             if (!point) return null
             return (
-              <div className="rounded-md border border-border bg-card px-2.5 py-1.5 text-[13px]">
+              <div className="rounded-xl bg-popover px-3 py-2 text-[13px]">
                 <div className="text-muted-foreground">{formatDateCourte(point.date, true)}</div>
                 <div className="chiffre text-[18px] font-semibold text-foreground">
                   {formatValeur(point.valeur, unite)}
@@ -99,7 +99,7 @@ export function CourbeMesure({ points, cible, unite, nom }: Props) {
           strokeLinecap="round"
           strokeLinejoin="round"
           isAnimationActive={false}
-          activeDot={{ r: 6, fill: "var(--color-valeur)", stroke: "var(--card)", strokeWidth: 2 }}
+          activeDot={{ r: 6, fill: "var(--color-valeur)", stroke: "var(--background)", strokeWidth: 2 }}
           dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => {
             if (cx === undefined || cy === undefined) return <g key={index} />
             const estDernier = index === points.length - 1
@@ -111,7 +111,7 @@ export function CourbeMesure({ points, cible, unite, nom }: Props) {
                   cy={cy}
                   r={4}
                   fill="var(--color-valeur)"
-                  stroke="var(--card)"
+                  stroke="var(--background)"
                   strokeWidth={2}
                 />
               ) : (
@@ -126,7 +126,7 @@ export function CourbeMesure({ points, cible, unite, nom }: Props) {
                   cy={cy}
                   r={5.5}
                   fill="var(--color-valeur)"
-                  stroke="var(--card)"
+                  stroke="var(--background)"
                   strokeWidth={2}
                 />
                 <text
@@ -134,7 +134,7 @@ export function CourbeMesure({ points, cible, unite, nom }: Props) {
                   y={auDessus ? cy - 12 : cy + 22}
                   textAnchor={seul ? "middle" : "end"}
                   className="chiffre fill-foreground text-[15px] font-semibold"
-                  stroke="var(--card)"
+                  stroke="var(--background)"
                   strokeWidth={4}
                   paintOrder="stroke"
                 >

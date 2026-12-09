@@ -2,33 +2,39 @@
 @import "tw-animate-css";
 
 :root {
-  /* Palette de la maquette « Suivi forme » */
-  --background: #edf0f3;
-  --foreground: #132030;
-  --card: #ffffff;
-  --card-foreground: #132030;
-  --popover: #ffffff;
-  --popover-foreground: #132030;
-  --primary: #1f4fd8;
-  --primary-foreground: #ffffff;
-  --secondary: #edf0f3;
-  --secondary-foreground: #132030;
-  --muted: #edf0f3;
-  --muted-foreground: #5b6878;
-  --accent: #edf0f3;
-  --accent-foreground: #132030;
-  --destructive: #132030;
-  --border: #d5dbe2;
-  --input: #d5dbe2;
-  --ring: #1f4fd8;
-  --positive: #1a7f4b;
-  /* Carte mise en avant et écran de connexion */
-  --ink: #132030;
-  --ink-foreground: #ffffff;
-  --ink-muted: #b9c4d2;
-  --ink-track: #3a4758;
-  --ink-field: #1c2a3b;
-  --ink-accent: #7ea2ff;
+  /* Thème sombre « Suivi forme » : fond encre, aplats sans bordure, une
+     couleur par domaine (mesures, séances, nutrition). */
+  color-scheme: dark;
+  --background: #0e141b;
+  --foreground: #f2f5f8;
+  --card: #161f2a;
+  --card-foreground: #f2f5f8;
+  --popover: #1a2430;
+  --popover-foreground: #f2f5f8;
+  --primary: #c8f03c;
+  --primary-foreground: #0e141b;
+  --secondary: #1a2430;
+  --secondary-foreground: #f2f5f8;
+  --muted: #1a2430;
+  --muted-foreground: #9aa7b6;
+  --accent: #1a2430;
+  --accent-foreground: #f2f5f8;
+  --destructive: #ff9c92;
+  --border: #243040;
+  --input: #2c3a4c;
+  --ring: #c8f03c;
+  --positive: #5fd38d;
+  /* Une couleur par domaine */
+  --mesures: #6cb8ff;
+  --seances: #c8f03c;
+  --nutrition: #ff9478;
+  /* Écrans pleins (connexion, hors ligne, erreurs) */
+  --ink: #0e141b;
+  --ink-foreground: #f2f5f8;
+  --ink-muted: #9aa7b6;
+  --ink-track: #243040;
+  --ink-field: #1a2430;
+  --ink-accent: #c8f03c;
   --radius: 0.75rem;
   --tabbar-height: 62px;
 }
@@ -53,6 +59,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-positive: var(--positive);
+  --color-mesures: var(--mesures);
+  --color-seances: var(--seances);
+  --color-nutrition: var(--nutrition);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-ink-muted: var(--ink-muted);
@@ -112,7 +121,8 @@
 
 @utility etiquette {
   font-size: 12px;
-  letter-spacing: 0.05em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }

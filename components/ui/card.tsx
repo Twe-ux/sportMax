@@ -1,13 +1,19 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-// Cartes de la maquette : coins de 12 px, filet d'un pixel, pas d'ombre.
-function Card({ className, ...props }: React.ComponentProps<"section">) {
+// Aplat sans bordure ni ombre : la carte se détache par sa seule teinte.
+// `plate` retire l'aplat : le contenu est posé directement sur le fond.
+function Card({
+  className,
+  plate = false,
+  ...props
+}: React.ComponentProps<"section"> & { plate?: boolean }) {
   return (
     <section
       data-slot="card"
       className={cn(
-        "flex flex-col gap-2.5 rounded-lg border border-border bg-card p-3.5 text-card-foreground",
+        "flex flex-col gap-2.5",
+        plate ? "py-1" : "rounded-2xl bg-card p-4 text-card-foreground",
         className
       )}
       {...props}
@@ -15,13 +21,13 @@ function Card({ className, ...props }: React.ComponentProps<"section">) {
   )
 }
 
-// Carte mise en avant : fond encre, texte blanc.
+// Carte mise en avant : même aplat, un cran plus clair.
 function CardInk({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       data-slot="card-ink"
       className={cn(
-        "flex flex-col gap-2.5 rounded-xl bg-ink px-[18px] py-4 text-ink-foreground",
+        "flex flex-col gap-2.5 rounded-2xl bg-muted px-[18px] py-4 text-foreground",
         className
       )}
       {...props}
