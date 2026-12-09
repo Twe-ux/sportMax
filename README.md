@@ -43,8 +43,11 @@ pnpm dev
 ## Mettre en place Supabase
 
 1. Créer un projet Supabase **dédié** à cette app.
-2. Appliquer le schéma : `supabase/migrations/20261207120000_schema_initial.sql`, soit avec la CLI
-   (`supabase link` puis `supabase db push`), soit en collant le fichier dans l'éditeur SQL.
+2. Appliquer les migrations de `supabase/migrations/`, dans l'ordre des noms de fichiers
+   (`20261207120000_schema_initial.sql`, puis `20261209120000_aliments_exclus.sql`), soit avec la
+   CLI (`supabase link` puis `supabase db push`), soit en collant chaque fichier dans l'éditeur
+   SQL. Sur un projet déjà installé, seule la migration `aliments_exclus` est à lancer ; tant
+   qu'elle ne l'est pas, l'app fonctionne sans la liste des aliments exclus.
 3. Authentication > Sign In / Providers : garder Email activé et **désactiver les inscriptions**
    (« Allow new users to sign up »).
 4. Authentication > Users : créer à la main l'utilisateur dont l'adresse est `ALLOWED_EMAIL`
@@ -120,6 +123,17 @@ si bien que deux plans de 7 jours à la suite n'ont aucun plat en commun. Les id
 « Proposer autre chose » partent aussi de fiches tirées au hasard. Pour changer les plats
 proposés, modifier `FICHES_PLATS`.
 
+Allergies et aliments exclus : le bouton « Allergies et aliments exclus » (écran Repas, sous les
+idées de repas et sous le plan) enregistre ce qui ne doit jamais entrer dans une recette, pour
+toujours ou jusqu'à une date (table `aliments_exclus`). Le serveur s'en sert à trois niveaux
+(`lib/exclusions.ts`) : les fiches qui contiennent un aliment exclu ne sont pas tirées (seul le
+féculent change quand l'accompagnement est seul concerné), la liste est citée à Claude dans
+chaque demande, et une recette reçue qui en contient un malgré tout est écartée puis redemandée.
+Une famille écarte ses aliments (« poisson » : saumon, thon… ; « gluten » : pain, pâtes…) ; les
+familles sont décrites dans `FAMILLES`. Un repas déjà au plan qui contient un aliment exclu est
+signalé à l'écran. Ce filtrage porte sur les noms d'ingrédients : il ne remplace pas la lecture
+des étiquettes en cas d'allergie.
+
 ## Scripts
 
 | Commande | Effet |
@@ -156,7 +170,7 @@ components/           composants par écran, components/ui = shadcn/ui adaptés
 lib/                  calculs, dates (Europe/Paris), formats, schémas zod, accès Supabase, Claude
 proxy.ts              protection des routes : session vérifiée + adresse autorisée
 public/sw.js          service worker (page hors ligne et ressources statiques uniquement)
-supabase/             migration SQL et tests pgTAP
+supabase/             migrations SQL et tests pgTAP
 tests/                tests unitaires
 ```
 

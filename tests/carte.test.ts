@@ -216,10 +216,12 @@ describe("cibles, titres et pistes", () => {
 
   it("tire trois pistes de familles différentes pour les idées de repas", () => {
     for (const tirage of [0, 0.3, 0.77, 0.99]) {
-      const pistes = pistesPourIdees("dejeuner", () => tirage)
+      const pistes = pistesPourIdees("dejeuner", { hasard: () => tirage })
       expect(new Set(pistes).size).toBe(3)
     }
-    expect(pistesPourIdees("collation", () => 0)).toEqual(FICHES_COLLATIONS.slice(0, 3))
-    expect(pistesPourIdees("dejeuner", () => 0)).not.toEqual(pistesPourIdees("dejeuner", () => 0.5))
+    expect(pistesPourIdees("collation", { hasard: () => 0 })).toEqual(FICHES_COLLATIONS.slice(0, 3))
+    expect(pistesPourIdees("dejeuner", { hasard: () => 0 })).not.toEqual(
+      pistesPourIdees("dejeuner", { hasard: () => 0.5 })
+    )
   })
 })

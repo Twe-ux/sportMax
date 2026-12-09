@@ -27,18 +27,9 @@ export const EMPLACEMENTS = [
 
 export type Emplacement = (typeof EMPLACEMENTS)[number]["id"]
 
-export const IDS_EMPLACEMENTS = EMPLACEMENTS.map((e) => e.id) as [
-  Emplacement,
-  ...Emplacement[],
-]
+export const IDS_EMPLACEMENTS = EMPLACEMENTS.map((e) => e.id) as [Emplacement, ...Emplacement[]]
 
-export const RAYONS = [
-  "fruits et légumes",
-  "frais",
-  "épicerie",
-  "surgelés",
-  "autre",
-] as const
+export const RAYONS = ["fruits et légumes", "frais", "épicerie", "surgelés", "autre"] as const
 
 export type Rayon = (typeof RAYONS)[number]
 
@@ -83,6 +74,9 @@ export type Article = Pick<Tables<"courses">, "id" | "nom" | "quantite" | "achet
   rayon: Rayon | null
   source: SourceCourse
 }
+
+/** Aliment exclu des recettes ; `jusqu_au` nul = sans limite. */
+export type AlimentExclu = Pick<Tables<"aliments_exclus">, "id" | "nom" | "allergie" | "jusqu_au">
 
 // Réponse de /api/repas/idee.
 export interface IngredientIdee {

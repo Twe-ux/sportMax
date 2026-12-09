@@ -4,13 +4,14 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { ajouterArticles } from "@/app/actions/courses"
 import { useHorsLigne } from "@/components/hors-ligne"
+import { AlimentsExclus } from "@/components/repas/aliments-exclus"
 import { FeuilleRepas } from "@/components/repas/feuille-repas"
 import { Squelette } from "@/components/squelette"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardTitle } from "@/components/ui/card"
 import { appelerClaude } from "@/lib/client-claude"
 import { formatNombre, formatSouple } from "@/lib/format"
-import { libelleMoment, type Idee, type ReponseIdees } from "@/lib/types"
+import { libelleMoment, type AlimentExclu, type Idee, type ReponseIdees } from "@/lib/types"
 
 type Etat =
   | { statut: "repos" }
@@ -19,9 +20,7 @@ type Etat =
   | { statut: "pret"; reponse: ReponseIdees }
 
 function enListe(ingredients: Idee["ingredients"]): string {
-  return ingredients
-    .map((i) => (i.quantite ? `${i.nom} (${i.quantite})` : i.nom))
-    .join(", ")
+  return ingredients.map((i) => (i.quantite ? `${i.nom} (${i.quantite})` : i.nom)).join(", ")
 }
 
 /** Description du repas pour le journal : « Titre : poulet (150 g), riz (60 g) ». */
@@ -30,7 +29,13 @@ function descriptionPour(idee: Idee): string {
   return (detail ? `${idee.titre} : ${detail}` : idee.titre).slice(0, 500)
 }
 
-export function IdeesRepas() {
+interface Props {
+  /** Allergies et aliments exclus en vigueur. */
+  exclusions: AlimentExclu[]
+  aujourdhui: string
+}
+
+export function IdeesRepas({ exclusions, aujourdhui }: Props) {
   const [etat, setEtat] = useState<Etat>({ statut: "repos" })
   const [choisie, setChoisie] = useState<Idee | null>(null)
   const [feuilleOuverte, setFeuilleOuverte] = useState(false)
@@ -80,8 +85,8 @@ export function IdeesRepas() {
       {etat.statut === "pret" ? (
         <>
           <CardDescription>
-            Pour {libelleMoment(etat.reponse.moment).toLowerCase()}, selon ce qu&apos;il te reste
-            à manger aujourd&apos;hui.
+            Pour {libelleMoment(etat.reponse.moment).toLowerCase()}, selon ce qu&apos;il te reste à
+            manger aujourd&apos;hui.
           </CardDescription>
           <ul className="flex flex-col divide-y divide-border">
             {etat.reponse.idees.map((idee, indice) => {
@@ -173,6 +178,7 @@ export function IdeesRepas() {
           priorité ce que tu as en stock.
         </CardDescription>
       ) : null}
+      <AlimentsExclus exclusions={exclusions} aujourdhui={aujourdhui} />
 
       {choisie && etat.statut === "pret" ? (
         <FeuilleRepas

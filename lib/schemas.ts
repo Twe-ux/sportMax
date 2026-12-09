@@ -104,6 +104,21 @@ export const schemaArticle = z.object({
 
 export const schemaArticles = z.array(schemaArticle).min(1).max(60)
 
+/** Aliment exclu des recettes. Les chevrons sont retirés : le nom est cité dans les consignes. */
+export const schemaAlimentExclu = z.object({
+  nom: z
+    .string()
+    .transform((nom) =>
+      nom
+        .replace(/[<>\n\r]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+    )
+    .pipe(z.string().min(1, "Indique un aliment.").max(60, "60 caractères au plus.")),
+  allergie: z.boolean(),
+  jusqu_au: dateISO.nullable(),
+})
+
 export const schemaId = z.uuid()
 export const schemaIds = z.array(z.uuid()).min(1).max(100)
 
@@ -212,6 +227,8 @@ export const contenuPlan = z.object({
   jours: z.array(jourPlan),
   /** Position de départ dans les fiches de plats, pour que le plan suivant en prenne d'autres. */
   depart: z.number().optional(),
+  /** Position de départ du plan suivant : après la dernière fiche parcourue par celui-ci. */
+  suite: z.number().optional(),
 })
 
 export type Estimation = z.infer<typeof sortieEstimation>

@@ -1,7 +1,15 @@
 import { revalidatePath } from "next/cache"
 import { pistesPourIdees, rayonsDesRecettes, titresDuPlan } from "@/lib/carte"
 import { demanderAClaude, ErreurClaude } from "@/lib/claude"
-import { lireCourses, lireInventaire, lirePlanActif, lireReglages } from "@/lib/donnees"
+import { aujourdhuiParis } from "@/lib/dates"
+import {
+  lireAlimentsExclus,
+  lireCourses,
+  lireInventaire,
+  lirePlanActif,
+  lireReglages,
+} from "@/lib/donnees"
+import { contientExclu, lignesExclusions, textesDeRecette } from "@/lib/exclusions"
 import { ingredientsDuPlan, nettoyerRepas, remplacerCoursesDuPlan } from "@/lib/plan"
 import { SYSTEME_REMPLACEMENT, messageRemplacement } from "@/lib/prompts"
 import { routeClaude } from "@/lib/route-claude"
@@ -12,11 +20,12 @@ export const POST = routeClaude({
   type: "plan",
   entree: entreeRemplacement,
   async traiter({ donnees, supabase, userId }): Promise<{ ok: true }> {
-    const [plan, reglages, inventaire, courses] = await Promise.all([
+    const [plan, reglages, inventaire, courses, exclusions] = await Promise.all([
       lirePlanActif(supabase),
       lireReglages(supabase),
       lireInventaire(supabase),
       lireCourses(supabase),
+      lireAlimentsExclus(supabase, aujourdhuiParis()),
     ])
     const jour = plan?.contenu.jours.find((j) => j.date === donnees.date)
     const aRemplacer = jour?.repas.find((r) => r.moment === donnees.moment)
@@ -34,12 +43,19 @@ export const POST = routeClaude({
         autresRepasDuJour: jour.repas.filter((r) => r !== aRemplacer),
         ingredientsDuPlan: ingredientsDuPlan(plan.contenu.jours),
         titresDuPlan: titresDuPlan(plan.contenu.jours),
-        pistes: pistesPourIdees(donnees.moment),
+        pistes: pistesPourIdees(donnees.moment, { exclusions }),
         reglages,
-        inventaire: enStock,
+        inventaire: enStock.filter((produit) => !contientExclu([produit.nom], exclusions)),
+        exclusions: lignesExclusions(exclusions),
       }),
       maxTokens: 6_000,
     })
+    if (contientExclu(textesDeRecette(sortie.repas), exclusions)) {
+      throw new ErreurClaude(
+        502,
+        "La recette proposée contenait un aliment que tu as exclu. Elle a été écartée : réessaie."
+      )
+    }
 
     const { titre, kcal, proteines_g, etapes } = sortie.repas
     const nouveau = nettoyerRepas({

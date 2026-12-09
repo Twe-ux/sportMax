@@ -8,7 +8,7 @@ import { VueJournal } from "@/components/repas/vue-journal"
 import { SquelettePage } from "@/components/squelette"
 import { totauxDuJour } from "@/lib/calculs"
 import { aujourdhuiParis, formatDateLongue } from "@/lib/dates"
-import { lireReglages, lireRepasDuJour } from "@/lib/donnees"
+import { lireAlimentsExclus, lireReglages, lireRepasDuJour } from "@/lib/donnees"
 import { exigerSession } from "@/lib/session"
 
 export const metadata: Metadata = { title: "Repas" }
@@ -32,9 +32,10 @@ export default function Page() {
 async function Contenu() {
   const { supabase } = await exigerSession()
   const aujourdhui = aujourdhuiParis()
-  const [repas, reglages] = await Promise.all([
+  const [repas, reglages, exclusions] = await Promise.all([
     lireRepasDuJour(supabase, aujourdhui),
     lireReglages(supabase),
+    lireAlimentsExclus(supabase, aujourdhui),
   ])
   const totaux = totauxDuJour(
     repas.map((r) => ({
@@ -56,7 +57,7 @@ async function Contenu() {
         objectifProteines={reglages.objectif_proteines_g}
       />
       <VueJournal repas={repas} />
-      <IdeesRepas />
+      <IdeesRepas exclusions={exclusions} aujourdhui={aujourdhui} />
     </>
   )
 }

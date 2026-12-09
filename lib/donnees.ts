@@ -2,9 +2,11 @@ import "server-only"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
 import { semaineDe, type DateISO } from "@/lib/dates"
+import { exclusionsActives } from "@/lib/exclusions"
 import { contenuPlan, type ContenuPlan } from "@/lib/schemas"
 import {
   REGLAGES_DEFAUT,
+  type AlimentExclu,
   type Article,
   type Mesure,
   type Produit,
@@ -126,4 +128,31 @@ export async function lirePlanActif(supabase: Client): Promise<PlanActif | null>
     nb_jours: data.nb_jours,
     contenu: contenu.data,
   }
+}
+
+// Codes renvoyés tant que la migration `aliments_exclus` n'a pas été appliquée.
+const TABLE_ABSENTE = new Set(["42P01", "PGRST205"])
+
+export function estTableAbsente(erreur: { code?: string }): boolean {
+  return erreur.code !== undefined && TABLE_ABSENTE.has(erreur.code)
+}
+
+/**
+ * Aliments exclus encore en vigueur. Sans la table (migration pas encore
+ * appliquée), l'application continue comme s'il n'y en avait aucun.
+ */
+export async function lireAlimentsExclus(
+  supabase: Client,
+  aujourdhui: DateISO
+): Promise<AlimentExclu[]> {
+  const { data, error } = await supabase
+    .from("aliments_exclus")
+    .select("id, nom, allergie, jusqu_au")
+    .order("created_at", { ascending: true })
+    .limit(200)
+  if (error) {
+    if (estTableAbsente(error)) return []
+    throw new Error(error.message)
+  }
+  return exclusionsActives(data, aujourdhui)
 }

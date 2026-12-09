@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(23);
+select plan(25);
 
 -- Deux comptes : le propriétaire des données et un autre utilisateur.
 insert into auth.users (id, email) values
@@ -65,13 +65,23 @@ select throws_ok(
   '23505', null, 'un seul plan actif à la fois'
 );
 
+select lives_ok(
+  $$ insert into aliments_exclus (nom, allergie, jusqu_au) values ('Arachides', true, null), ('Poisson', false, '2027-01-15') $$,
+  'le propriétaire enregistre ses aliments exclus'
+);
+select throws_ok(
+  $$ insert into aliments_exclus (nom) values ('   ') $$,
+  '23514', null, 'un aliment exclu sans nom est refusé'
+);
+
 -- ------------------------------------------------------------------ autre utilisateur
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 
 select is(
   (select count(*) from reglages) + (select count(*) from mesures) + (select count(*) from seances)
   + (select count(*) from charges) + (select count(*) from repas) + (select count(*) from inventaire)
-  + (select count(*) from plans_repas) + (select count(*) from courses) + (select count(*) from appels_claude),
+  + (select count(*) from plans_repas) + (select count(*) from courses) + (select count(*) from appels_claude)
+  + (select count(*) from aliments_exclus),
   0::bigint, 'un autre utilisateur ne lit aucune ligne, dans aucune table'
 );
 

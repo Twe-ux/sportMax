@@ -7,11 +7,13 @@ import {
   lignesManquantes,
   rattacher,
   rayonsDesRecettes,
+  suiteDuPlan,
   type LigneCanevas,
 } from "@/lib/carte"
 import { demanderAClaude, ErreurClaude } from "@/lib/claude"
 import { ajouterJours, aujourdhuiParis } from "@/lib/dates"
-import { lireInventaire, lirePlanActif, lireReglages } from "@/lib/donnees"
+import { lireAlimentsExclus, lireInventaire, lirePlanActif, lireReglages } from "@/lib/donnees"
+import { contientExclu, lignesExclusions, textesDeRecette } from "@/lib/exclusions"
 import { nettoyerJour, remplacerCoursesDuPlan } from "@/lib/plan"
 import { SYSTEME_PLAN, messagePlan } from "@/lib/prompts"
 import { routeClaude } from "@/lib/route-claude"
@@ -38,6 +40,10 @@ function parPaquets<T>(liste: readonly T[], taille: number): T[][] {
  * Le serveur choisit les plats (`lib/carte.ts`) : un plat différent pour chaque
  * déjeuner et chaque dîner. Claude n'écrit que la recette de chacun. Deux
  * journées ne peuvent donc pas être la copie l'une de l'autre.
+ *
+ * Aliments exclus (allergies, aliments non consommés) : les plats qui en
+ * contiennent ne sont pas tirés, Claude reçoit la liste, et une recette qui en
+ * utiliserait un malgré tout est écartée puis redemandée.
  */
 export const POST = routeClaude({
   type: "plan",
@@ -47,17 +53,27 @@ export const POST = routeClaude({
     const dates = Array.from({ length: donnees.nb_jours }, (_, i) =>
       ajouterJours(aujourdhui, i + 1)
     )
-    const [reglages, inventaire, precedent] = await Promise.all([
+    const [reglages, inventaire, precedent, exclusions] = await Promise.all([
       lireReglages(supabase),
       lireInventaire(supabase),
       lirePlanActif(supabase),
+      lireAlimentsExclus(supabase, aujourdhui),
     ])
     const enStock = inventaire.filter((produit) => produit.en_stock)
+    // Un produit exclu resté dans les placards n'est pas proposé à Claude.
+    const utilisables = enStock.filter((produit) => !contientExclu([produit.nom], exclusions))
     const cibles = ciblesParRecette(reglages)
     const depart = departSuivant(
-      precedent ? { depart: precedent.contenu.depart, nbJours: precedent.nb_jours } : null
+      precedent
+        ? {
+            depart: precedent.contenu.depart,
+            suite: precedent.contenu.suite,
+            nbJours: precedent.nb_jours,
+          }
+        : null
     )
-    const canevas = canevasDuPlan(donnees.nb_jours, depart)
+    const canevas = canevasDuPlan(donnees.nb_jours, depart, exclusions)
+    const suite = suiteDuPlan(donnees.nb_jours, depart, exclusions)
 
     const debut = Date.now()
     const reste = () => DELAI_MS - (Date.now() - debut)
@@ -68,11 +84,19 @@ export const POST = routeClaude({
           const sortie = await demanderAClaude({
             schema: sortieRecettes,
             systeme: SYSTEME_PLAN,
-            message: messagePlan({ lignes: paquet, cibles, inventaire: enStock }),
+            message: messagePlan({
+              lignes: paquet,
+              cibles,
+              inventaire: utilisables,
+              exclusions: lignesExclusions(exclusions),
+            }),
             delaiMs: Math.max(reste(), 1_000),
             maxTokens: 8_000,
           })
-          return rattacher(paquet, sortie.recettes)
+          // Une recette qui contient un aliment exclu est écartée : elle sera redemandée.
+          return rattacher(paquet, sortie.recettes).filter(
+            (recette) => !contientExclu(textesDeRecette(recette), exclusions)
+          )
         })
       )
       const erreurs = reponses.filter((r) => r.status === "rejected").map((r) => r.reason)
@@ -108,7 +132,7 @@ export const POST = routeClaude({
         user_id: userId,
         date_debut: dates[0],
         nb_jours: donnees.nb_jours,
-        contenu: { jours, depart },
+        contenu: { jours, depart, suite },
         actif: true,
       })
       .select("id")

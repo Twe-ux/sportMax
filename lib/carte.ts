@@ -1,4 +1,5 @@
 import { normaliserNom } from "@/lib/courses"
+import { contientExclu, type Exclusion } from "@/lib/exclusions"
 import type { JourPlan, Proteine, Recette, RecetteNumerotee, RepasPlan } from "@/lib/schemas"
 import type { Moment, Rayon, Reglages } from "@/lib/types"
 
@@ -100,25 +101,80 @@ function prendre<T>(liste: readonly T[], depart: number, combien: number): T[] {
   return Array.from({ length: combien }, (_, i) => liste[(depart + i) % liste.length])
 }
 
+const decrire = ({ proteine, accompagnement, preparation }: FichePlat): string =>
+  [proteine, accompagnement && `avec ${accompagnement}`, preparation].filter(Boolean).join(", ")
+
+/** Ce que le modèle reçoit quand les aliments exclus ne laissent aucune fiche. */
+const AU_CHOIX = "au choix, riche en protéines, sans aucun aliment exclu"
+const FECULENT_AU_CHOIX = "un féculent au choix"
+
+/**
+ * La fiche telle qu'elle peut être servie avec ces aliments exclus : `null`
+ * si sa protéine ou sa préparation en contient un ; avec un autre féculent si
+ * seul l'accompagnement est touché.
+ */
+function adapter(fiche: FichePlat, exclusions: readonly Exclusion[]): FichePlat | null {
+  if (exclusions.length === 0) return fiche
+  if (contientExclu([fiche.famille, fiche.proteine, fiche.preparation], exclusions)) return null
+  if (fiche.accompagnement && contientExclu([fiche.accompagnement], exclusions)) {
+    return { ...fiche, accompagnement: FECULENT_AU_CHOIX }
+  }
+  return fiche
+}
+
+/**
+ * Fiches de plats servies à partir de `depart`, sans celles qui contiennent un
+ * aliment exclu : au plus `combien`, chacune une seule fois. `lues` compte les
+ * fiches parcourues, écartées comprises.
+ */
+function tirerPlats(
+  combien: number,
+  depart: number,
+  exclusions: readonly Exclusion[]
+): { fiches: FichePlat[]; lues: number } {
+  const fiches: FichePlat[] = []
+  let lues = 0
+  while (fiches.length < combien && lues < FICHES_PLATS.length) {
+    const fiche = adapter(FICHES_PLATS[(depart + lues) % FICHES_PLATS.length], exclusions)
+    if (fiche) fiches.push(fiche)
+    lues++
+  }
+  return { fiches, lues }
+}
+
 /**
  * Les recettes d'un plan de `nbJours` jours : deux plats par jour, tous
  * différents, puis des petits-déjeuners et des collations qui tournent.
- * `depart` est la position (paire) de la première fiche de plat.
+ * `depart` est la position de la première fiche de plat. Les fiches qui
+ * contiennent un aliment exclu sont sautées : s'il en reste trop peu, le plan
+ * compte moins de plats différents et `composerPlan` les fait revenir.
  */
-export function canevasDuPlan(nbJours: number, depart: number): LigneCanevas[] {
+export function canevasDuPlan(
+  nbJours: number,
+  depart: number,
+  exclusions: readonly Exclusion[] = []
+): LigneCanevas[] {
   const rotation = nbJours >= 7 ? 4 : nbJours >= 5 ? 3 : 2
   const tour = Math.floor(depart / 2)
-  const plats = prendre(FICHES_PLATS, depart, nbJours * 2).map(
-    ({ famille, proteine, accompagnement, preparation }): Omit<LigneCanevas, "numero"> => ({
-      categorie: "plat",
-      famille,
-      description: [proteine, accompagnement && `avec ${accompagnement}`, preparation]
-        .filter(Boolean)
-        .join(", "),
-    })
-  )
-  const autres = (categorie: Categorie, fiches: readonly string[]) =>
-    prendre(fiches, tour, rotation).map((description) => ({ categorie, description }))
+  const plats: Omit<LigneCanevas, "numero">[] = tirerPlats(
+    nbJours * 2,
+    depart,
+    exclusions
+  ).fiches.map((fiche) => ({
+    categorie: "plat",
+    famille: fiche.famille,
+    description: decrire(fiche),
+  }))
+  // Il faut au moins deux plats pour composer une journée.
+  while (plats.length < 2) plats.push({ categorie: "plat", description: AU_CHOIX })
+  const autres = (categorie: Categorie, fiches: readonly string[]) => {
+    const permises = fiches.filter((fiche) => !contientExclu([fiche], exclusions))
+    const descriptions =
+      permises.length > 0
+        ? prendre(permises, tour, Math.min(rotation, permises.length))
+        : [AU_CHOIX, AU_CHOIX]
+    return descriptions.map((description) => ({ categorie, description }))
+  }
   return [
     ...plats,
     ...autres("petit_dejeuner", FICHES_PETITS_DEJEUNERS),
@@ -126,11 +182,24 @@ export function canevasDuPlan(nbJours: number, depart: number): LigneCanevas[] {
   ].map((ligne, i) => ({ numero: i + 1, ...ligne }))
 }
 
+/**
+ * Position de départ du plan qui suivra celui-ci : juste après la dernière
+ * fiche parcourue, fiches écartées comprises.
+ */
+export function suiteDuPlan(
+  nbJours: number,
+  depart: number,
+  exclusions: readonly Exclusion[] = []
+): number {
+  return (depart + tirerPlats(nbJours * 2, depart, exclusions).lues) % FICHES_PLATS.length
+}
+
 /** Position de départ du prochain plan : à la suite du précédent, sinon au hasard. */
 export function departSuivant(
-  precedent: { depart?: number; nbJours: number } | null,
+  precedent: { depart?: number; suite?: number; nbJours: number } | null,
   hasard: () => number = Math.random
 ): number {
+  if (precedent?.suite !== undefined) return precedent.suite % FICHES_PLATS.length
   const paires = FICHES_PLATS.length / 2
   if (precedent?.depart === undefined) return Math.floor(hasard() * paires) * 2
   return (precedent.depart + precedent.nbJours * 2) % FICHES_PLATS.length
@@ -303,19 +372,29 @@ export function titresDuPlan(jours: readonly JourPlan[]): string[] {
   return sansDoublon(jours.flatMap((jour) => jour.repas)).map((repas) => repas.titre.trim())
 }
 
-/** Trois fiches tirées au hasard, de familles différentes, pour varier les idées de repas. */
-export function pistesPourIdees(moment: Moment, hasard: () => number = Math.random): string[] {
+/**
+ * Trois fiches tirées au hasard, de familles différentes, pour varier les
+ * idées de repas. Les fiches qui contiennent un aliment exclu sont écartées.
+ */
+export function pistesPourIdees(
+  moment: Moment,
+  options: { hasard?: () => number; exclusions?: readonly Exclusion[] } = {}
+): string[] {
+  const { hasard = Math.random, exclusions = [] } = options
   if (moment === "petit_dejeuner" || moment === "collation") {
-    const fiches = moment === "collation" ? FICHES_COLLATIONS : FICHES_PETITS_DEJEUNERS
-    return prendre(fiches, Math.floor(hasard() * fiches.length), 3)
+    const fiches = (moment === "collation" ? FICHES_COLLATIONS : FICHES_PETITS_DEJEUNERS).filter(
+      (fiche) => !contientExclu([fiche], exclusions)
+    )
+    if (fiches.length === 0) return [AU_CHOIX]
+    return prendre(fiches, Math.floor(hasard() * fiches.length), Math.min(3, fiches.length))
   }
-  const depart = Math.floor(hasard() * FICHES_PLATS.length)
+  const fiches = FICHES_PLATS.flatMap((fiche) => adapter(fiche, exclusions) ?? [])
+  if (fiches.length === 0) return [AU_CHOIX]
+  const depart = Math.floor(hasard() * fiches.length)
   const pistes: FichePlat[] = []
-  for (let i = 0; pistes.length < 3 && i < FICHES_PLATS.length; i++) {
-    const candidate = FICHES_PLATS[(depart + i) % FICHES_PLATS.length]
+  for (let i = 0; pistes.length < 3 && i < fiches.length; i++) {
+    const candidate = fiches[(depart + i) % fiches.length]
     if (!pistes.some((p) => p.famille === candidate.famille)) pistes.push(candidate)
   }
-  return pistes.map(({ proteine, accompagnement, preparation }) =>
-    [proteine, accompagnement && `avec ${accompagnement}`, preparation].filter(Boolean).join(", ")
-  )
+  return pistes.map(decrire)
 }

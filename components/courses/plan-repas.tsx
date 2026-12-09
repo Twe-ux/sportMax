@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { RecetteDuPlan } from "@/components/courses/recette-du-plan"
 import { useHorsLigne } from "@/components/hors-ligne"
+import { AlimentsExclus } from "@/components/repas/aliments-exclus"
 import { FeuilleRepas } from "@/components/repas/feuille-repas"
 import { Squelette } from "@/components/squelette"
 import {
@@ -31,9 +32,10 @@ import {
   indiceJour,
   numeroDuJour,
 } from "@/lib/dates"
+import { exclusionsTouchees, textesDeRecette } from "@/lib/exclusions"
 import { formatNombre, formatSouple } from "@/lib/format"
 import type { JourPlan, RepasPlan } from "@/lib/schemas"
-import { libelleMoment } from "@/lib/types"
+import { libelleMoment, type AlimentExclu } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export interface PlanAffiche {
@@ -47,6 +49,8 @@ interface Props {
   aujourdhui: string
   /** Produits en stock, pour proposer « Un ingrédient est-il terminé ? ». */
   enStock: { id: string; nom: string }[]
+  /** Allergies et aliments exclus en vigueur. */
+  exclusions: AlimentExclu[]
 }
 
 const DUREES = [3, 5, 7] as const
@@ -55,7 +59,7 @@ function enListe(repas: RepasPlan): string {
   return repas.ingredients.map((i) => (i.quantite ? `${i.nom} (${i.quantite})` : i.nom)).join(", ")
 }
 
-export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
+export function PlanRepas({ plan, aujourdhui, enStock, exclusions }: Props) {
   const [nbJours, setNbJours] = useState<(typeof DUREES)[number]>(5)
   const [generation, setGeneration] = useState(false)
   const [confirmation, setConfirmation] = useState(false)
@@ -128,6 +132,15 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
   const totalKcal = jour ? jour.repas.reduce((somme, r) => somme + r.kcal, 0) : 0
   const totalProteines = jour ? jour.repas.reduce((somme, r) => somme + r.proteines_g, 0) : 0
   const estAujourdhui = jour?.date === aujourdhui
+  // Repas du plan qui contiennent un aliment exclu depuis (ou malgré) sa préparation.
+  const exclusDe = (repas: RepasPlan) =>
+    exclusionsTouchees(textesDeRecette(repas), exclusions).map((exclusion) => exclusion.nom)
+  const repasConcernes = plan
+    ? plan.jours.reduce(
+        (somme, j) => somme + j.repas.filter((repas) => exclusDe(repas).length > 0).length,
+        0
+      )
+    : 0
 
   return (
     <Card plate className="gap-3">
@@ -155,10 +168,22 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
         </div>
       ) : plan && jour ? (
         <>
+          {repasConcernes > 0 ? (
+            <p
+              role="status"
+              className="rounded-2xl bg-destructive/12 p-4 text-[15px] leading-snug text-destructive"
+            >
+              {repasConcernes === 1
+                ? "1 repas de ce plan contient un aliment que tu as exclu."
+                : `${repasConcernes} repas de ce plan contiennent un aliment que tu as exclu.`}{" "}
+              Touche « Proposer autre chose » sur les repas signalés, ou « Refaire un plan ».
+            </p>
+          ) : null}
           {planRepetitif(plan.jours) ? (
             <p role="status" className="rounded-2xl bg-card p-4 text-[15px] leading-snug">
-              Ce plan sert les mêmes plats d&apos;un jour à l&apos;autre. Touche « Refaire un plan »
-              en bas : chaque déjeuner et chaque dîner sera désormais un plat différent.
+              {exclusions.length > 0
+                ? "Ce plan sert plusieurs fois les mêmes plats. Tes aliments exclus laissent peut-être trop peu de plats différents ; sinon, touche « Refaire un plan » en bas."
+                : "Ce plan sert les mêmes plats d'un jour à l'autre. Touche « Refaire un plan » en bas : chaque déjeuner et chaque dîner sera désormais un plat différent."}
             </p>
           ) : null}
           <ToggleGroup
@@ -208,6 +233,7 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
                   key={cle}
                   repas={repas}
                   enStock={enStock}
+                  exclus={exclusDe(repas)}
                   actions={
                     <>
                       <Button
@@ -252,6 +278,7 @@ export function PlanRepas({ plan, aujourdhui, enStock }: Props) {
         </p>
       ) : null}
 
+      <AlimentsExclus exclusions={exclusions} aujourdhui={aujourdhui} />
       {choixDuree}
       <Button
         variant={plan ? "outline" : "default"}

@@ -7,7 +7,7 @@ import { SousNavigation } from "@/components/repas/sous-navigation"
 import { Filet } from "@/components/section"
 import { SquelettePage } from "@/components/squelette"
 import { aujourdhuiParis } from "@/lib/dates"
-import { lireCourses, lireInventaire, lirePlanActif } from "@/lib/donnees"
+import { lireAlimentsExclus, lireCourses, lireInventaire, lirePlanActif } from "@/lib/donnees"
 import { exigerSession } from "@/lib/session"
 
 export const metadata: Metadata = { title: "Courses" }
@@ -26,10 +26,12 @@ export default function Page() {
 
 async function Contenu() {
   const { supabase } = await exigerSession()
-  const [plan, articles, inventaire] = await Promise.all([
+  const aujourdhui = aujourdhuiParis()
+  const [plan, articles, inventaire, exclusions] = await Promise.all([
     lirePlanActif(supabase),
     lireCourses(supabase),
     lireInventaire(supabase),
+    lireAlimentsExclus(supabase, aujourdhui),
   ])
 
   return (
@@ -40,10 +42,11 @@ async function Contenu() {
             ? { date_debut: plan.date_debut, nb_jours: plan.nb_jours, jours: plan.contenu.jours }
             : null
         }
-        aujourdhui={aujourdhuiParis()}
+        aujourdhui={aujourdhui}
         enStock={inventaire
           .filter((produit) => produit.en_stock)
           .map((produit) => ({ id: produit.id, nom: produit.nom }))}
+        exclusions={exclusions}
       />
       <Filet />
       <ListeCourses articles={articles} />

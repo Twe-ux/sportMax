@@ -3,7 +3,8 @@ import { pistesPourIdees } from "@/lib/carte"
 import { demanderAClaude, ErreurClaude } from "@/lib/claude"
 import { trouverProduit } from "@/lib/courses"
 import { aujourdhuiParis, heureParis } from "@/lib/dates"
-import { lireInventaire, lireReglages, lireRepasDuJour } from "@/lib/donnees"
+import { lireAlimentsExclus, lireInventaire, lireReglages, lireRepasDuJour } from "@/lib/donnees"
+import { contientExclu, lignesExclusions, textesDeRecette } from "@/lib/exclusions"
 import { SYSTEME_IDEES, messageIdees, momentSelonHeure } from "@/lib/prompts"
 import { routeClaude } from "@/lib/route-claude"
 import { entreeIdee, sortieIdee } from "@/lib/schemas"
@@ -18,10 +19,11 @@ export const POST = routeClaude({
   entree: entreeIdee,
   async traiter({ donnees, supabase }): Promise<ReponseIdees> {
     const aujourdhui = aujourdhuiParis()
-    const [repas, reglages, inventaire] = await Promise.all([
+    const [repas, reglages, inventaire, exclusions] = await Promise.all([
       lireRepasDuJour(supabase, aujourdhui),
       lireReglages(supabase),
       lireInventaire(supabase),
+      lireAlimentsExclus(supabase, aujourdhui),
     ])
     const enStock = inventaire.filter((produit) => produit.en_stock)
     const totaux = totauxDuJour(
@@ -45,13 +47,24 @@ export const POST = routeClaude({
         moment,
         reste,
         reglages,
-        inventaire: enStock,
-        pistes: pistesPourIdees(moment),
+        inventaire: enStock.filter((produit) => !contientExclu([produit.nom], exclusions)),
+        pistes: pistesPourIdees(moment, { exclusions }),
+        exclusions: lignesExclusions(exclusions),
       }),
       maxTokens: 6_000,
     })
 
-    const idees = sortie.idees.slice(0, 3).map((idee) => ({
+    // Une idée qui contient un aliment exclu n'est pas montrée.
+    const permises = sortie.idees.filter(
+      (idee) => !contientExclu([...textesDeRecette(idee), idee.description], exclusions)
+    )
+    if (permises.length === 0 && sortie.idees.length > 0) {
+      throw new ErreurClaude(
+        502,
+        "Les idées proposées contenaient un aliment que tu as exclu. Elles ont été écartées : réessaie."
+      )
+    }
+    const idees = permises.slice(0, 3).map((idee) => ({
       titre: idee.titre.trim().slice(0, 120),
       description: idee.description.trim().slice(0, 600),
       kcal: Math.max(0, Math.round(idee.kcal)),

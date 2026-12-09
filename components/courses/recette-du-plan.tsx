@@ -9,6 +9,8 @@ interface Props {
   repas: RepasPlan
   /** Produits en stock : les ingrédients déjà à la maison sont signalés. */
   enStock: readonly { nom: string }[]
+  /** Aliments exclus que ce repas contient ; vide le plus souvent. */
+  exclus?: readonly string[]
   /** Boutons du repas (remplacer, ajouter au journal). */
   actions: ReactNode
 }
@@ -17,7 +19,7 @@ interface Props {
  * Un repas du plan : une ligne de résumé (moment, plat, valeurs) qui se
  * déplie sur la recette, ingrédients alignés puis étapes numérotées.
  */
-export function RecetteDuPlan({ repas, enStock, actions }: Props) {
+export function RecetteDuPlan({ repas, enStock, exclus = [], actions }: Props) {
   const etapes = repas.etapes ?? []
   return (
     <details className="group border-b border-border">
@@ -25,6 +27,11 @@ export function RecetteDuPlan({ repas, enStock, actions }: Props) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <Etiquette domaine="nutrition">{libelleMoment(repas.moment)}</Etiquette>
           <span className="text-[17px] leading-tight font-semibold">{repas.titre}</span>
+          {exclus.length > 0 ? (
+            <span className="text-[13px] leading-tight font-semibold text-destructive">
+              Aliment exclu : {exclus.join(", ")}
+            </span>
+          ) : null}
         </span>
         <span className="flex shrink-0 flex-col items-end gap-0.5">
           <span className="chiffre text-[19px] font-semibold">{formatNombre(repas.kcal)} kcal</span>

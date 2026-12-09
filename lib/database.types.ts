@@ -9,6 +9,34 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      aliments_exclus: {
+        Row: {
+          allergie: boolean
+          created_at: string
+          id: string
+          jusqu_au: string | null
+          nom: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergie?: boolean
+          created_at?: string
+          id?: string
+          jusqu_au?: string | null
+          nom: string
+          user_id?: string
+        }
+        Update: {
+          allergie?: boolean
+          created_at?: string
+          id?: string
+          jusqu_au?: string | null
+          nom?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       appels_claude: {
         Row: {
           created_at: string
